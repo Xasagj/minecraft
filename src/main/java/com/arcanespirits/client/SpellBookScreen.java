@@ -79,12 +79,13 @@ public class SpellBookScreen extends AbstractContainerScreen<SpellBookMenu> {
         }
         for (Element element : Element.values()) {
             int i = element.ordinal();
-            int y = topPos + SpellBookMenu.SLOT_Y + i * 22;
+            int y = topPos + SpellBookMenu.SLOT_Y + i * SpellBookMenu.ROW_STEP;
             int level = ClientMagic.levels[i];
+            int bar = SpellBookMenu.SLOT_X - 14;
             graphics.drawString(font, element.displayName().append(" " + level), leftPos + 8, y, 0xFFFFFFFF, true);
-            graphics.fill(leftPos + 8, y + 11, leftPos + 88, y + 14, 0xFF100D1C);
-            int fill = level >= PlayerMagic.MAX_LEVEL ? 80
-                    : 80 * ClientMagic.progress[i] / Math.max(1, ClientMagic.needed[i]);
+            graphics.fill(leftPos + 8, y + 11, leftPos + 8 + bar, y + 14, 0xFF100D1C);
+            int fill = level >= PlayerMagic.MAX_LEVEL ? bar
+                    : bar * ClientMagic.progress[i] / Math.max(1, ClientMagic.needed[i]);
             graphics.fill(leftPos + 8, y + 11, leftPos + 8 + fill, y + 14, element.color());
         }
     }

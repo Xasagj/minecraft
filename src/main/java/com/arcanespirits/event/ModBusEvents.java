@@ -5,9 +5,14 @@ import com.arcanespirits.entity.AbstractSpiritEntity;
 import com.arcanespirits.entity.DarkSpiritEntity;
 import com.arcanespirits.entity.FireSpiritEntity;
 import com.arcanespirits.entity.FrostSpiritEntity;
+import com.arcanespirits.entity.GhostEntity;
+import com.arcanespirits.entity.MysticArcherEntity;
+import com.arcanespirits.entity.MysticMageEntity;
+import com.arcanespirits.entity.WarlockEntity;
 import com.arcanespirits.magic.PlayerMagic;
 import com.arcanespirits.registry.ModRegistry;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
@@ -27,6 +32,10 @@ public final class ModBusEvents {
         event.put(ModRegistry.FIRE_SPIRIT.get(), AbstractSpiritEntity.createAttributes().build());
         event.put(ModRegistry.FROST_SPIRIT.get(), AbstractSpiritEntity.createAttributes().build());
         event.put(ModRegistry.DARK_SPIRIT.get(), AbstractSpiritEntity.createAttributes().build());
+        event.put(ModRegistry.MYSTIC_ARCHER.get(), MysticArcherEntity.createAttributes().build());
+        event.put(ModRegistry.MYSTIC_MAGE.get(), MysticMageEntity.createAttributes().build());
+        event.put(ModRegistry.WARLOCK.get(), WarlockEntity.createAttributes().build());
+        event.put(ModRegistry.GHOST.get(), GhostEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -39,6 +48,19 @@ public final class ModBusEvents {
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(ModRegistry.DARK_SPIRIT.get(), SpawnPlacements.Type.NO_RESTRICTIONS,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, DarkSpiritEntity::canSpawn,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        // The mystic mobs follow the usual monster rules: darkness, solid ground, not in peaceful.
+        event.register(ModRegistry.MYSTIC_ARCHER.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(ModRegistry.MYSTIC_MAGE.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(ModRegistry.WARLOCK.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(ModRegistry.GHOST.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 

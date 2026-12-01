@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "X X",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "arcanespirits:dark_ingot"
+    }
+  },
+  "result": {
+    "item": "arcanespirits:dark_mystic_chestplate"
+  }
+}

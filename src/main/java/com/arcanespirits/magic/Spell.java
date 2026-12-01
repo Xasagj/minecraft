@@ -6,7 +6,10 @@ import net.minecraft.network.chat.MutableComponent;
 
 import java.util.Locale;
 
-/** Order matters: index = element * 3 + type. */
+/**
+ * Ordinals are stored in spell books and player data, so new spells are only ever appended.
+ * NOVA hits everything around the caster, STORM leaves a lasting zone where the caster looks.
+ */
 public enum Spell {
     FIREBALL(Element.FIRE, SpellType.ATTACK, 20, 40),
     FLAME_SHIELD(Element.FIRE, SpellType.SHIELD, 20, 100),
@@ -16,7 +19,13 @@ public enum Spell {
     FROST_DASH(Element.FROST, SpellType.TELEPORT, 30, 70),
     DARK_ARROW(Element.DARK, SpellType.ATTACK, 25, 50),
     SHADOW_VEIL(Element.DARK, SpellType.SHIELD, 25, 100),
-    SHADOW_STEP(Element.DARK, SpellType.TELEPORT, 30, 80);
+    SHADOW_STEP(Element.DARK, SpellType.TELEPORT, 30, 80),
+    FLAME_RING(Element.FIRE, SpellType.NOVA, 35, 160),
+    FROST_WAVE(Element.FROST, SpellType.NOVA, 30, 160),
+    LIFE_DRAIN(Element.DARK, SpellType.NOVA, 40, 180),
+    FIRE_RAIN(Element.FIRE, SpellType.STORM, 45, 300),
+    BLIZZARD(Element.FROST, SpellType.STORM, 40, 300),
+    VOID_RIFT(Element.DARK, SpellType.STORM, 50, 320);
 
     private final Element element;
     private final SpellType type;
@@ -56,7 +65,10 @@ public enum Spell {
     }
 
     public static Spell of(Element element, SpellType type) {
-        return values()[element.ordinal() * 3 + type.ordinal()];
+        for (Spell spell : values()) {
+            if (spell.element == element && spell.type == type) return spell;
+        }
+        throw new IllegalArgumentException(element + " " + type);
     }
 
     public static Spell byIndex(int i) {

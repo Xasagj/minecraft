@@ -1,11 +1,18 @@
 package com.arcanespirits.gametest;
 
 import com.arcanespirits.ArcaneSpirits;
+import com.arcanespirits.block.RitualAltarBlockEntity;
+import com.arcanespirits.entity.AbstractMysticMob;
 import com.arcanespirits.entity.SpellBoltEntity;
+import com.arcanespirits.entity.SpellZoneEntity;
+import com.arcanespirits.item.ArmorTier;
+import com.arcanespirits.item.MagicArmorItem;
 import com.arcanespirits.item.SpellBookItem;
+import com.arcanespirits.magic.ArmorBonus;
 import com.arcanespirits.magic.Element;
 import com.arcanespirits.magic.MagicCapability;
 import com.arcanespirits.magic.PlayerMagic;
+import com.arcanespirits.magic.Ritual;
 import com.arcanespirits.magic.Spell;
 import com.arcanespirits.magic.SpellCasting;
 import com.arcanespirits.magic.SpellType;
@@ -19,17 +26,26 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.List;
 import java.util.UUID;
 
 @GameTestHolder(ArcaneSpirits.MODID)
@@ -49,20 +65,25 @@ public class ModGameTests {
     @GameTest(template = "floor")
     public static void dataIsLoaded(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        for (String recipe : new String[]{"spell_book", "mage_table"}) {
+        for (String recipe : new String[]{"spell_book", "mage_table", "chalk", "mystic_ingot_from_smelting",
+                "mystic_ingot_from_blasting", "fire_ingot", "frost_mystic_helmet", "dark_amethyst_boots_smithing"}) {
             helper.assertTrue(server.getRecipeManager().byKey(ArcaneSpirits.id(recipe)).isPresent(), "recipe " + recipe);
         }
-        for (String advancement : new String[]{"root", "first_cast", "element_master", "all_elements"}) {
+        for (String advancement : new String[]{"root", "first_cast", "element_master", "all_elements",
+                "mystic_ingot", "first_ritual", "amethyst_armor"}) {
             helper.assertTrue(server.getAdvancements().getAdvancement(ArcaneSpirits.id(advancement)) != null,
                     "advancement " + advancement);
         }
-        for (String table : new String[]{"entities/fire_spirit", "entities/frost_spirit", "entities/dark_spirit", "blocks/mage_table"}) {
+        for (String table : new String[]{"entities/fire_spirit", "entities/frost_spirit", "entities/dark_spirit", "blocks/mage_table",
+                "blocks/mystic_ore", "blocks/deepslate_mystic_ore", "blocks/chalk_mark", "blocks/ritual_altar",
+                "entities/mystic_archer", "entities/mystic_mage", "entities/warlock", "entities/ghost"}) {
             helper.assertTrue(server.getLootData().getLootTable(ArcaneSpirits.id(table))
                     != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "loot table " + table);
         }
         long modifiers = server.registryAccess().registryOrThrow(ForgeRegistries.Keys.BIOME_MODIFIERS).keySet().stream()
                 .filter(id -> id.getNamespace().equals(ArcaneSpirits.MODID)).count();
-        helper.assertTrue(modifiers == 3, "biome modifiers: " + modifiers);
+        // 3 spirits + 4 mystic mobs + mystic ore.
+        helper.assertTrue(modifiers == 8, "biome modifiers: " + modifiers);
         helper.succeed();
     }
 
@@ -118,6 +139,11 @@ public class ModGameTests {
         PlayerMagic copy = new PlayerMagic();
         copy.load(magic.save());
         helper.assertTrue(copy.level(Element.FROST) == 10, "levels survive saving");
+        // Storm zones keep hurting for seconds; remove them so they can not reach other tests.
+        AABB around = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(48);
+        helper.assertTrue(!helper.getLevel().getEntitiesOfClass(SpellZoneEntity.class, around).isEmpty(), "no storm zone");
+        helper.getLevel().getEntitiesOfClass(SpellZoneEntity.class, around).forEach(SpellZoneEntity::discard);
+        helper.getLevel().getEntitiesOfClass(SpellBoltEntity.class, around).forEach(SpellBoltEntity::discard);
         helper.succeed();
     }
 
@@ -154,5 +180,117 @@ public class ModGameTests {
         helper.assertTrue(table.getSlot(MageTableMenu.OUTPUT).getItem().is(ModRegistry.scroll(Spell.SHADOW_STEP)), "wrong scroll");
         helper.assertTrue(player.experienceLevel == 2, "xp cost, level " + player.experienceLevel);
         helper.succeed();
+    }
+
+    /** Builds the full ritual structure around (4, 2, 4): amethyst platform below, chalk square around. */
+    private static BlockPos buildRitual(GameTestHelper helper) {
+        BlockPos altar = new BlockPos(4, 2, 4);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                helper.setBlock(altar.offset(dx, -1, dz), Blocks.AMETHYST_BLOCK);
+                if (dx != 0 || dz != 0) helper.setBlock(altar.offset(dx, 0, dz), ModRegistry.CHALK_MARK.get());
+            }
+        }
+        helper.setBlock(altar, ModRegistry.RITUAL_ALTAR.get());
+        return altar;
+    }
+
+    @GameTest(template = "floor", batch = "ritual")
+    public static void ritualUpgradesIngots(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "ritual");
+        BlockPos altarPos = buildRitual(helper);
+        BlockPos absolute = helper.absolutePos(altarPos);
+        RitualAltarBlockEntity altar = (RitualAltarBlockEntity) helper.getLevel().getBlockEntity(absolute);
+        helper.assertTrue(altar != null, "altar block entity");
+        helper.assertTrue(Ritual.checkStructure(helper.getLevel(), absolute).isEmpty(), "structure not recognised");
+
+        ItemStack scroll = new ItemStack(ModRegistry.UPGRADE_SCROLL.get(), 2);
+        helper.assertTrue(!Ritual.perform(helper.getLevel(), absolute, player, scroll), "ritual on an empty altar");
+        helper.assertTrue(scroll.getCount() == 2, "scroll used by a failed ritual");
+
+        helper.assertTrue(altar.insert(new ItemStack(ModRegistry.elementIngot(Element.FIRE), 3)), "ingots not accepted");
+        helper.assertTrue(altar.insert(new ItemStack(Items.AMETHYST_SHARD, 2)), "amethyst not accepted");
+        helper.assertTrue(!altar.insert(new ItemStack(Items.DIRT)), "dirt accepted");
+        helper.assertTrue(Ritual.perform(helper.getLevel(), absolute, player, scroll), "ritual failed");
+        helper.assertTrue(scroll.getCount() == 1, "scroll not used");
+        helper.assertTrue(altar.ingot().getCount() == 1 && altar.catalyst().isEmpty(), "wrong ingredients left");
+        int made = 0;
+        for (ItemEntity item : helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(absolute).inflate(3))) {
+            if (item.getItem().is(ModRegistry.amethystIngot(Element.FIRE))) made += item.getItem().getCount();
+        }
+        helper.assertTrue(made == 2, "amethyst ingots made: " + made);
+
+        // Without one chalk mark the ritual must refuse.
+        helper.setBlock(altarPos.offset(1, 0, 1), Blocks.AIR);
+        altar.insert(new ItemStack(Items.AMETHYST_SHARD, 1));
+        helper.assertTrue(!Ritual.perform(helper.getLevel(), absolute, player, scroll), "ritual without full chalk square");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "armor")
+    public static void armorGivesBonuses(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "armor");
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            player.setItemSlot(slot, new ItemStack(ModRegistry.armor(Element.FROST, ArmorTier.MYSTIC, slot)));
+        }
+        helper.assertTrue(ArmorBonus.fullSet(player) == Element.FROST, "frost set not detected");
+        helper.assertTrue(!ArmorBonus.upgradedSet(player), "mystic set counted as upgraded");
+        helper.assertTrue(Math.abs(ArmorBonus.costMultiplier(player, Element.FROST) - 0.84) < 1.0E-6, "frost cost");
+        helper.assertTrue(ArmorBonus.costMultiplier(player, Element.FIRE) == 1.0, "fire must not be cheaper");
+
+        PlayerMagic magic = MagicCapability.get(player);
+        magic.setMana(100);
+        magic.setCooldown(Spell.ICE_ARROW, 0);
+        helper.assertTrue(SpellCasting.cast(player, Spell.ICE_ARROW), "cast in armor");
+        // Ice Arrow costs 15, with -16% it is 13.
+        helper.assertTrue(magic.mana() == 87, "mana left " + magic.mana());
+
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100));
+        helper.assertTrue(!player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "frost set must block slowness");
+
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            player.setItemSlot(slot, new ItemStack(ModRegistry.armor(Element.FROST, ArmorTier.AMETHYST, slot)));
+        }
+        helper.assertTrue(ArmorBonus.upgradedSet(player), "amethyst set not detected");
+        helper.succeed();
+    }
+
+    /** Spawns a mob without AI and runs the same spawn setup as a spawn egg (element, equipment). */
+    private static <E extends Mob> E spawnPrepared(GameTestHelper helper, EntityType<E> type, BlockPos pos) {
+        E mob = helper.spawnWithNoFreeWill(type, pos);
+        mob.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(helper.absolutePos(pos)),
+                MobSpawnType.SPAWN_EGG, null, null);
+        return mob;
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 100, batch = "mobs")
+    public static void mysticMobsSpawnArmed(GameTestHelper helper) {
+        List<Mob> mobs = List.of(
+                spawnPrepared(helper, ModRegistry.MYSTIC_ARCHER.get(), new BlockPos(1, 2, 6)),
+                spawnPrepared(helper, ModRegistry.MYSTIC_MAGE.get(), new BlockPos(3, 2, 6)),
+                spawnPrepared(helper, ModRegistry.WARLOCK.get(), new BlockPos(5, 2, 6)),
+                spawnPrepared(helper, ModRegistry.GHOST.get(), new BlockPos(7, 2, 6)));
+        for (Mob mob : mobs.subList(0, 3)) {
+            int pieces = 0;
+            for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                ItemStack stack = mob.getItemBySlot(slot);
+                if (stack.isEmpty()) continue;
+                helper.assertTrue(stack.getItem() instanceof MagicArmorItem armor
+                        && armor.element() == ((AbstractMysticMob) mob).element(), "foreign armor on " + mob);
+                helper.assertTrue(stack.getDamageValue() >= stack.getMaxDamage() * 0.85, "armor not broken enough");
+                pieces++;
+            }
+            helper.assertTrue(pieces >= 1, "no armor on " + mob);
+        }
+        helper.assertTrue(mobs.get(0).getMainHandItem().is(Items.BOW), "archer without bow");
+        helper.assertTrue(((AbstractMysticMob) mobs.get(2)).element() == Element.DARK, "warlock is always dark");
+        helper.assertTrue(mobs.get(3).getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "ghost wears armor");
+        helper.runAfterDelay(40, () -> {
+            for (Mob mob : mobs) {
+                helper.assertTrue(mob.isAlive(), "died while ticking: " + mob);
+                mob.discard();
+            }
+            helper.succeed();
+        });
     }
 }

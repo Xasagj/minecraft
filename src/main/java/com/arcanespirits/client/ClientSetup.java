@@ -4,10 +4,15 @@ import com.arcanespirits.ArcaneSpirits;
 import com.arcanespirits.entity.DarkSpiritEntity;
 import com.arcanespirits.entity.FireSpiritEntity;
 import com.arcanespirits.entity.FrostSpiritEntity;
+import com.arcanespirits.entity.GhostEntity;
+import com.arcanespirits.entity.MysticArcherEntity;
+import com.arcanespirits.entity.MysticMageEntity;
+import com.arcanespirits.entity.WarlockEntity;
 import com.arcanespirits.registry.ModRegistry;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -45,6 +50,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SpiritModel.LAYER, SpiritModel::createLayer);
+        event.registerLayerDefinition(MysticHumanoidModel.LAYER, MysticHumanoidModel::createLayer);
     }
 
     @SubscribeEvent
@@ -56,6 +62,16 @@ public final class ClientSetup {
                 context -> new SpiritRenderer<FrostSpiritEntity>(context, "frost_spirit"));
         event.registerEntityRenderer(ModRegistry.DARK_SPIRIT.get(),
                 context -> new SpiritRenderer<DarkSpiritEntity>(context, "dark_spirit"));
+        event.registerEntityRenderer(ModRegistry.SPELL_ZONE.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModRegistry.MYSTIC_ARCHER.get(),
+                context -> new MysticMobRenderer<MysticArcherEntity>(context, "mystic_archer", false));
+        event.registerEntityRenderer(ModRegistry.MYSTIC_MAGE.get(),
+                context -> new MysticMobRenderer<MysticMageEntity>(context, "mystic_mage", false));
+        event.registerEntityRenderer(ModRegistry.WARLOCK.get(),
+                context -> new MysticMobRenderer<WarlockEntity>(context, "warlock", false));
+        event.registerEntityRenderer(ModRegistry.GHOST.get(),
+                context -> new MysticMobRenderer<GhostEntity>(context, "ghost", true));
+        event.registerBlockEntityRenderer(ModRegistry.RITUAL_ALTAR_ENTITY.get(), AltarRenderer::new);
     }
 
     private ClientSetup() {}

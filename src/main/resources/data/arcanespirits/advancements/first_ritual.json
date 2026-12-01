@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "arcanespirits:upgrade_scroll"
+    },
+    "title": {
+      "translate": "advancements.arcanespirits.first_ritual.title"
+    },
+    "description": {
+      "translate": "advancements.arcanespirits.first_ritual.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "arcanespirits:mystic_ingot"
+}

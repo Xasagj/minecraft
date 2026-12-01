@@ -7,7 +7,7 @@ modId="arcanespirits"
 version="${mod_version}"
 displayName="ArcaneSpirits"
 authors="Xasagj"
-description='''Fire, Frost and Dark magic: mana, spell books, scrolls and elemental spirits.'''
+description='''Fire, Frost and Dark magic: mana, spell books, scrolls, elemental spirits, magic armor, the upgrade ritual and mystic mobs.'''
 
 [[dependencies.arcanespirits]]
 modId="forge"

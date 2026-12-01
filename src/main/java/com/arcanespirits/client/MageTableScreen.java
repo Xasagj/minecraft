@@ -13,13 +13,20 @@ import net.minecraft.world.inventory.Slot;
 
 import java.util.Locale;
 
+/** One button per spell type; with an amethyst shard in the slot they are replaced by the upgrade scroll button. */
 public class MageTableScreen extends AbstractContainerScreen<MageTableMenu> {
+    private static final int BUTTON_X = 40;
+    private static final int BUTTON_Y = 18;
+    private static final int BUTTON_STEP = 18;
+    private static final int BUTTON_HEIGHT = 17;
+
     private final Button[] buttons = new Button[SpellType.values().length];
+    private Button upgradeButton;
 
     public MageTableScreen(MageTableMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 176;
-        imageHeight = 186;
+        imageHeight = MageTableMenu.INVENTORY_Y + 82;
         inventoryLabelY = MageTableMenu.INVENTORY_Y - 11;
     }
 
@@ -30,8 +37,16 @@ public class MageTableScreen extends AbstractContainerScreen<MageTableMenu> {
             int i = type.ordinal();
             buttons[i] = addRenderableWidget(Button.builder(Component.empty(),
                             b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, i))
-                    .bounds(leftPos + 40, topPos + 18 + i * 22, 96, 20).build());
+                    .bounds(leftPos + BUTTON_X, topPos + BUTTON_Y + i * BUTTON_STEP, 96, BUTTON_HEIGHT).build());
         }
+        upgradeButton = addRenderableWidget(Button.builder(
+                        Component.translatable("screen.arcanespirits.table.upgrade")
+                                .append(" (" + MageTableMenu.UPGRADE_XP_LEVELS + ")"),
+                        b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, MageTableMenu.UPGRADE_BUTTON))
+                .bounds(leftPos + BUTTON_X, topPos + BUTTON_Y, 96, BUTTON_HEIGHT)
+                .tooltip(Tooltip.create(Component.translatable("screen.arcanespirits.table.upgrade_result",
+                        MageTableMenu.UPGRADE_XP_LEVELS)))
+                .build());
         updateButtons();
     }
 
@@ -42,8 +57,12 @@ public class MageTableScreen extends AbstractContainerScreen<MageTableMenu> {
     }
 
     private void updateButtons() {
+        boolean upgrade = menu.hasAmethyst();
+        upgradeButton.visible = upgrade;
+        upgradeButton.active = menu.canCraftUpgrade(minecraft.player);
         for (SpellType type : SpellType.values()) {
             Button button = buttons[type.ordinal()];
+            button.visible = !upgrade;
             Spell spell = menu.spellFor(type);
             Component name = Component.translatable("screen.arcanespirits.table." + type.name().toLowerCase(Locale.ROOT));
             button.setMessage(name.copy().append(" (" + type.craftXpLevels() + ")"));

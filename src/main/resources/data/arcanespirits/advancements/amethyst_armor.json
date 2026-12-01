@@ -1,0 +1,72 @@
+{
+  "display": {
+    "icon": {
+      "item": "arcanespirits:fire_amethyst_chestplate"
+    },
+    "title": {
+      "translate": "advancements.arcanespirits.amethyst_armor.title"
+    },
+    "description": {
+      "translate": "advancements.arcanespirits.amethyst_armor.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "fire": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "arcanespirits:fire_amethyst_helmet",
+              "arcanespirits:fire_amethyst_chestplate",
+              "arcanespirits:fire_amethyst_leggings",
+              "arcanespirits:fire_amethyst_boots"
+            ]
+          }
+        ]
+      }
+    },
+    "frost": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "arcanespirits:frost_amethyst_helmet",
+              "arcanespirits:frost_amethyst_chestplate",
+              "arcanespirits:frost_amethyst_leggings",
+              "arcanespirits:frost_amethyst_boots"
+            ]
+          }
+        ]
+      }
+    },
+    "dark": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "arcanespirits:dark_amethyst_helmet",
+              "arcanespirits:dark_amethyst_chestplate",
+              "arcanespirits:dark_amethyst_leggings",
+              "arcanespirits:dark_amethyst_boots"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "arcanespirits:first_ritual",
+  "requirements": [
+    [
+      "fire",
+      "frost",
+      "dark"
+    ]
+  ]
+}

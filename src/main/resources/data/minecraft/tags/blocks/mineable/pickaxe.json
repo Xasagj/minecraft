@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "arcanespirits:mage_table"
+    "arcanespirits:mage_table",
+    "arcanespirits:mystic_ore",
+    "arcanespirits:deepslate_mystic_ore",
+    "arcanespirits:ritual_altar"
   ]
 }

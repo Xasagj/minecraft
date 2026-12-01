@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "arcanespirits:frost_mystic_helmet",
+    "arcanespirits:frost_mystic_chestplate",
+    "arcanespirits:frost_mystic_leggings",
+    "arcanespirits:frost_mystic_boots",
+    "arcanespirits:frost_amethyst_helmet",
+    "arcanespirits:frost_amethyst_chestplate",
+    "arcanespirits:frost_amethyst_leggings",
+    "arcanespirits:frost_amethyst_boots"
+  ]
+}

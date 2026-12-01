@@ -2,8 +2,10 @@ package com.arcanespirits.event;
 
 import com.arcanespirits.ArcaneSpirits;
 import com.arcanespirits.ModConfigs;
+import com.arcanespirits.entity.AbstractMysticMob;
 import com.arcanespirits.entity.AbstractSpiritEntity;
 import com.arcanespirits.item.SpellBookItem;
+import com.arcanespirits.magic.ArmorBonus;
 import com.arcanespirits.magic.Element;
 import com.arcanespirits.magic.MagicCapability;
 import com.arcanespirits.magic.ModAdvancements;
@@ -17,9 +19,12 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -29,23 +34,42 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.LootTableLoadEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerXpEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 @Mod.EventBusSubscriber(modid = ArcaneSpirits.MODID)
 public final class GameEvents {
+    private static final ResourceLocation DUNGEON_CHEST = new ResourceLocation("chests/simple_dungeon");
+    private static final Set<ResourceLocation> VILLAGE_CHESTS = Set.of(
+            new ResourceLocation("chests/village/village_temple"),
+            new ResourceLocation("chests/village/village_cartographer"),
+            new ResourceLocation("chests/village/village_plains_house"),
+            new ResourceLocation("chests/village/village_desert_house"),
+            new ResourceLocation("chests/village/village_savanna_house"),
+            new ResourceLocation("chests/village/village_snowy_house"),
+            new ResourceLocation("chests/village/village_taiga_house"));
+
     @SubscribeEvent
     public static void attach(AttachCapabilitiesEvent<Entity> event) {
         if (event.getObject() instanceof Player) {
@@ -98,9 +122,65 @@ public final class GameEvents {
 
         if (player.tickCount % 20 == 0) {
             int regen = magic.inCombat(now) ? ModConfigs.REGEN_IN_COMBAT.get() : ModConfigs.REGEN_OUT_OF_COMBAT.get();
-            magic.setMana(magic.mana() + (float) (regen * ModConfigs.MANA_REGEN_MULTIPLIER.get()));
+            magic.setMana(magic.mana() + (float) (regen * ModConfigs.MANA_REGEN_MULTIPLIER.get()
+                    * ArmorBonus.regenMultiplier(player)));
             Network.sync(player, magic);
+            applySetEffects(player);
         }
+    }
+
+    /** Passive effects of a full armor set. Slowness and wither immunity are handled in effectApplicable. */
+    private static void applySetEffects(ServerPlayer player) {
+        Element set = ArmorBonus.fullSet(player);
+        if (set == Element.FIRE && player.isOnFire()) {
+            player.clearFire();
+        } else if (set == Element.DARK) {
+            MobEffectInstance vision = player.getEffect(MobEffects.NIGHT_VISION);
+            // Refreshed early: night vision flickers during its last 10 seconds.
+            if (vision == null || vision.getDuration() < 240) {
+                player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 300, 0, true, false, true));
+            }
+        }
+    }
+
+    /** Full fire set: fire and lava do not hurt. */
+    @SubscribeEvent
+    public static void attacked(LivingAttackEvent event) {
+        if (event.getSource().is(DamageTypeTags.IS_FIRE) && ArmorBonus.fullSet(event.getEntity()) == Element.FIRE) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Full frost set: no slowness. Full dark set: no wither. */
+    @SubscribeEvent
+    public static void effectApplicable(MobEffectEvent.Applicable event) {
+        MobEffect effect = event.getEffectInstance().getEffect();
+        if (effect != MobEffects.MOVEMENT_SLOWDOWN && effect != MobEffects.WITHER) return;
+        Element set = ArmorBonus.fullSet(event.getEntity());
+        if ((set == Element.FROST && effect == MobEffects.MOVEMENT_SLOWDOWN)
+                || (set == Element.DARK && effect == MobEffects.WITHER)) {
+            event.setResult(Event.Result.DENY);
+        }
+    }
+
+    /** The Ritual Altar can not be crafted: it is found in dungeon and village chests. */
+    @SubscribeEvent
+    public static void lootTables(LootTableLoadEvent event) {
+        double chance;
+        if (event.getName().equals(DUNGEON_CHEST)) {
+            chance = ModConfigs.ALTAR_DUNGEON_CHANCE.get();
+        } else if (VILLAGE_CHESTS.contains(event.getName())) {
+            chance = ModConfigs.ALTAR_VILLAGE_CHANCE.get();
+        } else {
+            return;
+        }
+        if (chance <= 0) return;
+        event.getTable().addPool(LootPool.lootPool()
+                .name(ArcaneSpirits.MODID + ":ritual_altar")
+                .setRolls(ConstantValue.exactly(1))
+                .when(LootItemRandomChanceCondition.randomChance((float) chance))
+                .add(LootItem.lootTableItem(ModRegistry.RITUAL_ALTAR_ITEM.get()))
+                .build());
     }
 
     /** Element progress: every picked up orb counts while the book is held. */
@@ -131,6 +211,18 @@ public final class GameEvents {
         if (attacker instanceof ServerPlayer player && player != victim) {
             PlayerMagic magic = MagicCapability.get(player);
             if (magic != null) magic.markCombat(now);
+        }
+        // A full amethyst set strikes back at melee attackers with its element.
+        if (attacker instanceof LivingEntity living && living != victim
+                && event.getSource().getDirectEntity() == living && ArmorBonus.upgradedSet(victim)) {
+            Element set = ArmorBonus.fullSet(victim);
+            if (set == Element.FIRE) {
+                living.setSecondsOnFire(4);
+            } else if (set == Element.FROST) {
+                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1), victim);
+            } else if (set == Element.DARK) {
+                living.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0), victim);
+            }
         }
         if (!(victim instanceof ServerPlayer player)) return;
         PlayerMagic magic = MagicCapability.get(player);
@@ -167,6 +259,11 @@ public final class GameEvents {
             scaleEssence(event, ModRegistry.essence(spirit.element()));
             return;
         }
+        if (mob instanceof AbstractMysticMob mystic) {
+            int base = mystic.essenceDrops(mob.getRandom()) + event.getLootingLevel();
+            addEssence(event, ModRegistry.essence(mystic.element()), base * ModConfigs.DROP_MULTIPLIER.get());
+            return;
+        }
         Element bonus = mob.getType() == EntityType.BLAZE ? Element.FIRE
                 : mob.getType() == EntityType.STRAY ? Element.FROST
                 : mob.getType() == EntityType.WITHER_SKELETON ? Element.DARK : null;
@@ -190,9 +287,13 @@ public final class GameEvents {
             }
         }
         event.getDrops().removeAll(old);
-        double scaled = total * multiplier;
-        int count = (int) scaled;
-        if (event.getEntity().getRandom().nextDouble() < scaled - count) count++;
+        addEssence(event, essence, total * multiplier);
+    }
+
+    /** Adds a fractional amount of essence: 2.5 means 2 plus 50% chance of a third. */
+    private static void addEssence(LivingDropsEvent event, Item essence, double amount) {
+        int count = (int) amount;
+        if (event.getEntity().getRandom().nextDouble() < amount - count) count++;
         while (count > 0) {
             int size = Math.min(64, count);
             event.getDrops().add(drop(event.getEntity(), new ItemStack(essence, size)));

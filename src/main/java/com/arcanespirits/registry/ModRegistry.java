@@ -2,15 +2,27 @@ package com.arcanespirits.registry;
 
 import com.arcanespirits.ArcaneSpirits;
 import com.arcanespirits.block.ArcaneIceBlock;
+import com.arcanespirits.block.ChalkMarkBlock;
 import com.arcanespirits.block.FireTrailBlock;
 import com.arcanespirits.block.MageTableBlock;
+import com.arcanespirits.block.RitualAltarBlock;
+import com.arcanespirits.block.RitualAltarBlockEntity;
 import com.arcanespirits.entity.DarkSpiritEntity;
 import com.arcanespirits.entity.FireSpiritEntity;
 import com.arcanespirits.entity.FrostSpiritEntity;
+import com.arcanespirits.entity.GhostEntity;
+import com.arcanespirits.entity.MysticArcherEntity;
+import com.arcanespirits.entity.MysticMageEntity;
 import com.arcanespirits.entity.SpellBoltEntity;
+import com.arcanespirits.entity.SpellZoneEntity;
+import com.arcanespirits.entity.WarlockEntity;
+import com.arcanespirits.item.ArmorTier;
 import com.arcanespirits.item.EssenceItem;
+import com.arcanespirits.item.MagicArmorItem;
+import com.arcanespirits.item.MagicArmorMaterial;
 import com.arcanespirits.item.ScrollItem;
 import com.arcanespirits.item.SpellBookItem;
+import com.arcanespirits.item.UpgradeScrollItem;
 import com.arcanespirits.magic.Element;
 import com.arcanespirits.magic.Spell;
 import com.arcanespirits.menu.MageTableMenu;
@@ -18,16 +30,23 @@ import com.arcanespirits.menu.SpellBookMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemNameBlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -51,6 +70,7 @@ public final class ModRegistry {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, ArcaneSpirits.MODID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, ArcaneSpirits.MODID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ArcaneSpirits.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ArcaneSpirits.MODID);
 
     /** Items in creative tab order. */
     private static final List<RegistryObject<Item>> TAB_ITEMS = new ArrayList<>();
@@ -64,6 +84,20 @@ public final class ModRegistry {
     public static final RegistryObject<Block> FIRE_TRAIL = BLOCKS.register("fire_trail", () -> new FireTrailBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.FIRE).noCollission().instabreak().noLootTable()
                     .replaceable().lightLevel(s -> 12).sound(SoundType.WOOL).pushReaction(PushReaction.DESTROY)));
+    public static final RegistryObject<Block> MYSTIC_ORE = BLOCKS.register("mystic_ore", () -> new DropExperienceBlock(
+            BlockBehaviour.Properties.copy(Blocks.IRON_ORE).lightLevel(s -> 3), UniformInt.of(2, 5)));
+    public static final RegistryObject<Block> DEEPSLATE_MYSTIC_ORE = BLOCKS.register("deepslate_mystic_ore", () -> new DropExperienceBlock(
+            BlockBehaviour.Properties.copy(Blocks.DEEPSLATE_IRON_ORE).lightLevel(s -> 3), UniformInt.of(2, 5)));
+    public static final RegistryObject<Block> CHALK_MARK = BLOCKS.register("chalk_mark", () -> new ChalkMarkBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).noCollission().noOcclusion().instabreak()
+                    .sound(SoundType.CALCITE).pushReaction(PushReaction.DESTROY)));
+    public static final RegistryObject<Block> RITUAL_ALTAR = BLOCKS.register("ritual_altar", () -> new RitualAltarBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(5.0F, 1200.0F)
+                    .requiresCorrectToolForDrops().noOcclusion().sound(SoundType.AMETHYST).lightLevel(s -> 5)));
+
+    public static final RegistryObject<BlockEntityType<RitualAltarBlockEntity>> RITUAL_ALTAR_ENTITY =
+            BLOCK_ENTITIES.register("ritual_altar",
+                    () -> BlockEntityType.Builder.of(RitualAltarBlockEntity::new, RITUAL_ALTAR.get()).build(null));
 
     public static final RegistryObject<Item> SPELL_BOOK = tabItem("spell_book",
             () -> new SpellBookItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
@@ -86,6 +120,49 @@ public final class ModRegistry {
     public static final RegistryObject<Item> DARK_ESSENCE = tabItem("dark_essence",
             () -> new EssenceItem(Element.DARK, new Item.Properties()));
 
+    // Materials: ore -> raw -> mystic ingot (+ essence) -> elemental ingot (+ amethyst, ritual) -> amethyst ingot.
+    public static final RegistryObject<Item> MYSTIC_ORE_ITEM = tabItem("mystic_ore",
+            () -> new BlockItem(MYSTIC_ORE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DEEPSLATE_MYSTIC_ORE_ITEM = tabItem("deepslate_mystic_ore",
+            () -> new BlockItem(DEEPSLATE_MYSTIC_ORE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> RAW_MYSTIC = tabItem("raw_mystic", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> MYSTIC_INGOT = tabItem("mystic_ingot", () -> new Item(new Item.Properties()));
+
+    private static final Map<Element, RegistryObject<Item>> ELEMENT_INGOTS = new EnumMap<>(Element.class);
+    private static final Map<Element, RegistryObject<Item>> AMETHYST_INGOTS = new EnumMap<>(Element.class);
+
+    static {
+        for (Element element : Element.values()) {
+            ELEMENT_INGOTS.put(element, tabItem(element.id() + "_ingot", () -> new Item(new Item.Properties())));
+        }
+        for (Element element : Element.values()) {
+            AMETHYST_INGOTS.put(element, tabItem(element.id() + "_amethyst_ingot",
+                    () -> new Item(new Item.Properties().rarity(Rarity.UNCOMMON))));
+        }
+    }
+
+    public static final RegistryObject<Item> CHALK = tabItem("chalk",
+            () -> new ItemNameBlockItem(CHALK_MARK.get(), new Item.Properties()));
+    public static final RegistryObject<Item> RITUAL_ALTAR_ITEM = tabItem("ritual_altar",
+            () -> new BlockItem(RITUAL_ALTAR.get(), new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> UPGRADE_SCROLL = tabItem("upgrade_scroll",
+            () -> new UpgradeScrollItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+
+    /** material -> slot type -> item, e.g. fire_mystic_helmet, dark_amethyst_boots. */
+    private static final Map<MagicArmorMaterial, Map<ArmorItem.Type, RegistryObject<Item>>> ARMOR = new EnumMap<>(MagicArmorMaterial.class);
+
+    static {
+        for (MagicArmorMaterial material : MagicArmorMaterial.values()) {
+            Map<ArmorItem.Type, RegistryObject<Item>> pieces = new EnumMap<>(ArmorItem.Type.class);
+            for (ArmorItem.Type type : ArmorItem.Type.values()) {
+                Rarity rarity = material.tier() == ArmorTier.AMETHYST ? Rarity.UNCOMMON : Rarity.COMMON;
+                pieces.put(type, tabItem(material.id() + "_" + type.getName(),
+                        () -> new MagicArmorItem(material, type, new Item.Properties().rarity(rarity))));
+            }
+            ARMOR.put(material, pieces);
+        }
+    }
+
     public static final RegistryObject<EntityType<SpellBoltEntity>> SPELL_BOLT = ENTITIES.register("spell_bolt",
             () -> EntityType.Builder.<SpellBoltEntity>of(SpellBoltEntity::new, MobCategory.MISC)
                     .sized(0.35F, 0.35F).clientTrackingRange(6).updateInterval(2).build("spell_bolt"));
@@ -99,6 +176,21 @@ public final class ModRegistry {
     public static final RegistryObject<EntityType<DarkSpiritEntity>> DARK_SPIRIT = ENTITIES.register("dark_spirit",
             () -> EntityType.Builder.<DarkSpiritEntity>of(DarkSpiritEntity::new, MobCategory.MONSTER)
                     .sized(0.4F, 0.65F).clientTrackingRange(8).build("dark_spirit"));
+    public static final RegistryObject<EntityType<SpellZoneEntity>> SPELL_ZONE = ENTITIES.register("spell_zone",
+            () -> EntityType.Builder.<SpellZoneEntity>of(SpellZoneEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(10).build("spell_zone"));
+    public static final RegistryObject<EntityType<MysticArcherEntity>> MYSTIC_ARCHER = ENTITIES.register("mystic_archer",
+            () -> EntityType.Builder.<MysticArcherEntity>of(MysticArcherEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(8).build("mystic_archer"));
+    public static final RegistryObject<EntityType<MysticMageEntity>> MYSTIC_MAGE = ENTITIES.register("mystic_mage",
+            () -> EntityType.Builder.<MysticMageEntity>of(MysticMageEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(8).build("mystic_mage"));
+    public static final RegistryObject<EntityType<WarlockEntity>> WARLOCK = ENTITIES.register("warlock",
+            () -> EntityType.Builder.<WarlockEntity>of(WarlockEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(8).build("warlock"));
+    public static final RegistryObject<EntityType<GhostEntity>> GHOST = ENTITIES.register("ghost",
+            () -> EntityType.Builder.<GhostEntity>of(GhostEntity::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.8F).clientTrackingRange(8).build("ghost"));
 
     public static final RegistryObject<Item> FIRE_SPIRIT_EGG = tabItem("fire_spirit_spawn_egg",
             () -> new ForgeSpawnEggItem(FIRE_SPIRIT, 0xC8410F, 0xFFD24A, new Item.Properties()));
@@ -106,6 +198,14 @@ public final class ModRegistry {
             () -> new ForgeSpawnEggItem(FROST_SPIRIT, 0x7FD8F5, 0xFFFFFF, new Item.Properties()));
     public static final RegistryObject<Item> DARK_SPIRIT_EGG = tabItem("dark_spirit_spawn_egg",
             () -> new ForgeSpawnEggItem(DARK_SPIRIT, 0x1E0F33, 0x9B4DE0, new Item.Properties()));
+    public static final RegistryObject<Item> MYSTIC_ARCHER_EGG = tabItem("mystic_archer_spawn_egg",
+            () -> new ForgeSpawnEggItem(MYSTIC_ARCHER, 0x2F4A2A, 0x6FE3C8, new Item.Properties()));
+    public static final RegistryObject<Item> MYSTIC_MAGE_EGG = tabItem("mystic_mage_spawn_egg",
+            () -> new ForgeSpawnEggItem(MYSTIC_MAGE, 0x2A3F8F, 0xE0C060, new Item.Properties()));
+    public static final RegistryObject<Item> WARLOCK_EGG = tabItem("warlock_spawn_egg",
+            () -> new ForgeSpawnEggItem(WARLOCK, 0x15101F, 0xB03060, new Item.Properties()));
+    public static final RegistryObject<Item> GHOST_EGG = tabItem("ghost_spawn_egg",
+            () -> new ForgeSpawnEggItem(GHOST, 0xCFE8F0, 0x7FA8C0, new Item.Properties()));
 
     public static final RegistryObject<MenuType<SpellBookMenu>> SPELL_BOOK_MENU = MENUS.register("spell_book",
             () -> IForgeMenuType.create(SpellBookMenu::new));
@@ -144,6 +244,28 @@ public final class ModRegistry {
         };
     }
 
+    public static Item elementIngot(Element element) { return ELEMENT_INGOTS.get(element).get(); }
+
+    public static Item amethystIngot(Element element) { return AMETHYST_INGOTS.get(element).get(); }
+
+    public static Item armor(Element element, ArmorTier tier, ArmorItem.Type type) {
+        return ARMOR.get(MagicArmorMaterial.of(element, tier)).get(type).get();
+    }
+
+    public static Item armor(Element element, ArmorTier tier, EquipmentSlot slot) {
+        return armor(element, tier, armorType(slot));
+    }
+
+    public static ArmorItem.Type armorType(EquipmentSlot slot) {
+        return switch (slot) {
+            case HEAD -> ArmorItem.Type.HELMET;
+            case CHEST -> ArmorItem.Type.CHESTPLATE;
+            case LEGS -> ArmorItem.Type.LEGGINGS;
+            case FEET -> ArmorItem.Type.BOOTS;
+            default -> throw new IllegalArgumentException("Not an armor slot: " + slot);
+        };
+    }
+
     public static SoundEvent castSound(Element element) {
         return switch (element) {
             case FIRE -> CAST_FIRE.get();
@@ -159,6 +281,7 @@ public final class ModRegistry {
         MENUS.register(bus);
         SOUNDS.register(bus);
         TABS.register(bus);
+        BLOCK_ENTITIES.register(bus);
     }
 
     private ModRegistry() {}

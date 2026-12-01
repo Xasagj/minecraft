@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "arcanespirits:item/fire_amethyst_ingot"
+  }
+}

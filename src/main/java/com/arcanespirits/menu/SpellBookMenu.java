@@ -16,11 +16,13 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** 9 slots (3 per element). A scroll put into its slot is consumed and learned forever. */
+/** One slot per spell (row = element, column = spell type). A scroll put into its slot is consumed and learned forever. */
 public class SpellBookMenu extends AbstractContainerMenu {
-    public static final int SPELL_SLOTS = 9;
-    public static final int SLOT_X = 98;
+    public static final int SPELL_SLOTS = Spell.values().length;
+    public static final int SLOT_X = 66;
     public static final int SLOT_Y = 24;
+    public static final int COLUMN_STEP = 21;
+    public static final int ROW_STEP = 22;
     public static final int INVENTORY_Y = 104;
 
     private final InteractionHand hand;
@@ -35,9 +37,10 @@ public class SpellBookMenu extends AbstractContainerMenu {
         super(ModRegistry.SPELL_BOOK_MENU.get(), id);
         this.hand = hand;
         this.inventory = inventory;
+        // Slot index = spell ordinal, so quick-move and the screen can find a spell's slot directly.
         for (int i = 0; i < SPELL_SLOTS; i++) {
-            // Row = element, column = spell type.
-            addSlot(new ScrollSlot(i, SLOT_X + (i % 3) * 24, SLOT_Y + (i / 3) * 22, Spell.byIndex(i)));
+            Spell spell = Spell.byIndex(i);
+            addSlot(new ScrollSlot(i, slotX(spell), slotY(spell), spell));
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -48,6 +51,10 @@ public class SpellBookMenu extends AbstractContainerMenu {
             addSlot(new Slot(inventory, col, 8 + col * 18, INVENTORY_Y + 58));
         }
     }
+
+    public static int slotX(Spell spell) { return SLOT_X + spell.type().ordinal() * COLUMN_STEP; }
+
+    public static int slotY(Spell spell) { return SLOT_Y + spell.element().ordinal() * ROW_STEP; }
 
     public InteractionHand hand() { return hand; }
 
