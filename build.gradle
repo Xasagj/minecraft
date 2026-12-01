@@ -9,11 +9,24 @@ base { archivesName = "arcanespirits-forge-${minecraft_version}" }
 
 java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
 
+// In-game tests. This source set is never packed into the released jar.
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
 minecraft {
     mappings channel: 'official', version: minecraft_version
     runs {
         client { workingDirectory project.file('run'); mods { arcanespirits { source sourceSets.main } } }
         server { workingDirectory project.file('run'); args '--nogui'; mods { arcanespirits { source sourceSets.main } } }
+        gameTestServer {
+            workingDirectory project.file('run-gametest')
+            property 'forge.enabledGameTestNamespaces', 'arcanespirits'
+            mods { arcanespirits { source sourceSets.main; source sourceSets.gametest } }
+        }
     }
 }
 
@@ -31,3 +44,5 @@ processResources {
 }
 
 tasks.named('jar', Jar).configure { finalizedBy 'reobfJar' }
+
+tasks.matching { it.name == 'runGameTestServer' }.configureEach { dependsOn 'gametestClasses' }
