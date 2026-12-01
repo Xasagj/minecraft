@@ -3,15 +3,20 @@ package com.arcanespirits.event;
 import com.arcanespirits.ArcaneSpirits;
 import com.arcanespirits.entity.AbstractSpiritEntity;
 import com.arcanespirits.entity.DarkSpiritEntity;
+import com.arcanespirits.entity.FairyEntity;
 import com.arcanespirits.entity.FireSpiritEntity;
 import com.arcanespirits.entity.FrostSpiritEntity;
 import com.arcanespirits.entity.GhostEntity;
+import com.arcanespirits.entity.MagicBatEntity;
+import com.arcanespirits.entity.MiniDragonEntity;
+import com.arcanespirits.entity.UnicornEntity;
 import com.arcanespirits.entity.MysticArcherEntity;
 import com.arcanespirits.entity.MysticMageEntity;
 import com.arcanespirits.entity.WarlockEntity;
 import com.arcanespirits.magic.PlayerMagic;
 import com.arcanespirits.registry.ModRegistry;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
@@ -36,6 +41,10 @@ public final class ModBusEvents {
         event.put(ModRegistry.MYSTIC_MAGE.get(), MysticMageEntity.createAttributes().build());
         event.put(ModRegistry.WARLOCK.get(), WarlockEntity.createAttributes().build());
         event.put(ModRegistry.GHOST.get(), GhostEntity.createAttributes().build());
+        event.put(ModRegistry.FAIRY.get(), FairyEntity.createAttributes().build());
+        event.put(ModRegistry.MAGIC_BAT.get(), MagicBatEntity.createAttributes().build());
+        event.put(ModRegistry.UNICORN.get(), UnicornEntity.createAttributes().build());
+        event.put(ModRegistry.MINI_DRAGON.get(), MiniDragonEntity.createAttributes().build());
     }
 
     @SubscribeEvent
@@ -61,6 +70,19 @@ public final class ModBusEvents {
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(ModRegistry.GHOST.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        // Creatures of the magic island: on grass in daylight, like vanilla animals.
+        event.register(ModRegistry.FAIRY.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(ModRegistry.MAGIC_BAT.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(ModRegistry.UNICORN.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(ModRegistry.MINI_DRAGON.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Animal::checkAnimalSpawnRules,
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 

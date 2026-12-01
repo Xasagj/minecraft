@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "arcanespirits:block/cracked_mystic_bricks"
+  }
+}

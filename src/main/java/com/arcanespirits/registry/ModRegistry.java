@@ -5,21 +5,29 @@ import com.arcanespirits.block.ArcaneIceBlock;
 import com.arcanespirits.block.ChalkMarkBlock;
 import com.arcanespirits.block.FireTrailBlock;
 import com.arcanespirits.block.MageTableBlock;
+import com.arcanespirits.block.MysticPortalBlock;
 import com.arcanespirits.block.RitualAltarBlock;
 import com.arcanespirits.block.RitualAltarBlockEntity;
 import com.arcanespirits.entity.DarkSpiritEntity;
+import com.arcanespirits.entity.FairyEntity;
 import com.arcanespirits.entity.FireSpiritEntity;
 import com.arcanespirits.entity.FrostSpiritEntity;
 import com.arcanespirits.entity.GhostEntity;
+import com.arcanespirits.entity.MagicBatEntity;
+import com.arcanespirits.entity.MiniDragonEntity;
 import com.arcanespirits.entity.MysticArcherEntity;
 import com.arcanespirits.entity.MysticMageEntity;
 import com.arcanespirits.entity.SpellBoltEntity;
 import com.arcanespirits.entity.SpellZoneEntity;
+import com.arcanespirits.entity.UnicornEntity;
 import com.arcanespirits.entity.WarlockEntity;
 import com.arcanespirits.item.ArmorTier;
+import com.arcanespirits.item.AwakeningScrollItem;
+import com.arcanespirits.item.BondCrystalItem;
 import com.arcanespirits.item.EssenceItem;
 import com.arcanespirits.item.MagicArmorItem;
 import com.arcanespirits.item.MagicArmorMaterial;
+import com.arcanespirits.item.MysticCompassItem;
 import com.arcanespirits.item.ScrollItem;
 import com.arcanespirits.item.SpellBookItem;
 import com.arcanespirits.item.UpgradeScrollItem;
@@ -27,6 +35,7 @@ import com.arcanespirits.magic.Element;
 import com.arcanespirits.magic.Spell;
 import com.arcanespirits.menu.MageTableMenu;
 import com.arcanespirits.menu.SpellBookMenu;
+import com.google.common.collect.ImmutableSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
@@ -34,6 +43,7 @@ import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
@@ -71,6 +81,7 @@ public final class ModRegistry {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, ArcaneSpirits.MODID);
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ArcaneSpirits.MODID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ArcaneSpirits.MODID);
+    private static final DeferredRegister<PoiType> POI_TYPES = DeferredRegister.create(ForgeRegistries.POI_TYPES, ArcaneSpirits.MODID);
 
     /** Items in creative tab order. */
     private static final List<RegistryObject<Item>> TAB_ITEMS = new ArrayList<>();
@@ -94,6 +105,18 @@ public final class ModRegistry {
     public static final RegistryObject<Block> RITUAL_ALTAR = BLOCKS.register("ritual_altar", () -> new RitualAltarBlock(
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(5.0F, 1200.0F)
                     .requiresCorrectToolForDrops().noOcclusion().sound(SoundType.AMETHYST).lightLevel(s -> 5)));
+
+    public static final RegistryObject<Block> MYSTIC_BRICKS = BLOCKS.register("mystic_bricks", () -> new Block(
+            BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS).mapColor(MapColor.COLOR_PURPLE)));
+    public static final RegistryObject<Block> CRACKED_MYSTIC_BRICKS = BLOCKS.register("cracked_mystic_bricks", () -> new Block(
+            BlockBehaviour.Properties.copy(Blocks.CRACKED_STONE_BRICKS).mapColor(MapColor.COLOR_PURPLE)));
+    public static final RegistryObject<Block> MYSTIC_PORTAL = BLOCKS.register("mystic_portal", () -> new MysticPortalBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA).noCollission().strength(-1.0F)
+                    .sound(SoundType.GLASS).lightLevel(s -> 11).noLootTable().pushReaction(PushReaction.BLOCK)));
+
+    /** Lets portals be found quickly, like the nether portal. */
+    public static final RegistryObject<PoiType> MYSTIC_PORTAL_POI = POI_TYPES.register("mystic_portal",
+            () -> new PoiType(ImmutableSet.copyOf(MYSTIC_PORTAL.get().getStateDefinition().getPossibleStates()), 0, 1));
 
     public static final RegistryObject<BlockEntityType<RitualAltarBlockEntity>> RITUAL_ALTAR_ENTITY =
             BLOCK_ENTITIES.register("ritual_altar",
@@ -148,6 +171,18 @@ public final class ModRegistry {
     public static final RegistryObject<Item> UPGRADE_SCROLL = tabItem("upgrade_scroll",
             () -> new UpgradeScrollItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
 
+    // The magic world: portal bricks, the awakening scroll, the compass and the bond crystal.
+    public static final RegistryObject<Item> MYSTIC_BRICKS_ITEM = tabItem("mystic_bricks",
+            () -> new BlockItem(MYSTIC_BRICKS.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CRACKED_MYSTIC_BRICKS_ITEM = tabItem("cracked_mystic_bricks",
+            () -> new BlockItem(CRACKED_MYSTIC_BRICKS.get(), new Item.Properties()));
+    public static final RegistryObject<Item> AWAKENING_SCROLL = tabItem("awakening_scroll",
+            () -> new AwakeningScrollItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> MYSTIC_COMPASS = tabItem("mystic_compass",
+            () -> new MysticCompassItem(new Item.Properties().durability(32).rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> BOND_CRYSTAL = tabItem("bond_crystal",
+            () -> new BondCrystalItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+
     /** material -> slot type -> item, e.g. fire_mystic_helmet, dark_amethyst_boots. */
     private static final Map<MagicArmorMaterial, Map<ArmorItem.Type, RegistryObject<Item>>> ARMOR = new EnumMap<>(MagicArmorMaterial.class);
 
@@ -191,6 +226,18 @@ public final class ModRegistry {
     public static final RegistryObject<EntityType<GhostEntity>> GHOST = ENTITIES.register("ghost",
             () -> EntityType.Builder.<GhostEntity>of(GhostEntity::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.8F).clientTrackingRange(8).build("ghost"));
+    public static final RegistryObject<EntityType<FairyEntity>> FAIRY = ENTITIES.register("fairy",
+            () -> EntityType.Builder.<FairyEntity>of(FairyEntity::new, MobCategory.CREATURE)
+                    .sized(0.4F, 0.6F).clientTrackingRange(8).build("fairy"));
+    public static final RegistryObject<EntityType<MagicBatEntity>> MAGIC_BAT = ENTITIES.register("magic_bat",
+            () -> EntityType.Builder.<MagicBatEntity>of(MagicBatEntity::new, MobCategory.CREATURE)
+                    .sized(0.5F, 0.6F).clientTrackingRange(8).build("magic_bat"));
+    public static final RegistryObject<EntityType<UnicornEntity>> UNICORN = ENTITIES.register("unicorn",
+            () -> EntityType.Builder.<UnicornEntity>of(UnicornEntity::new, MobCategory.CREATURE)
+                    .sized(1.3964844F, 1.6F).clientTrackingRange(10).build("unicorn"));
+    public static final RegistryObject<EntityType<MiniDragonEntity>> MINI_DRAGON = ENTITIES.register("mini_dragon",
+            () -> EntityType.Builder.<MiniDragonEntity>of(MiniDragonEntity::new, MobCategory.CREATURE)
+                    .sized(0.8F, 0.9F).clientTrackingRange(10).build("mini_dragon"));
 
     public static final RegistryObject<Item> FIRE_SPIRIT_EGG = tabItem("fire_spirit_spawn_egg",
             () -> new ForgeSpawnEggItem(FIRE_SPIRIT, 0xC8410F, 0xFFD24A, new Item.Properties()));
@@ -206,6 +253,14 @@ public final class ModRegistry {
             () -> new ForgeSpawnEggItem(WARLOCK, 0x15101F, 0xB03060, new Item.Properties()));
     public static final RegistryObject<Item> GHOST_EGG = tabItem("ghost_spawn_egg",
             () -> new ForgeSpawnEggItem(GHOST, 0xCFE8F0, 0x7FA8C0, new Item.Properties()));
+    public static final RegistryObject<Item> FAIRY_EGG = tabItem("fairy_spawn_egg",
+            () -> new ForgeSpawnEggItem(FAIRY, 0xFFC6EC, 0xFFF4A8, new Item.Properties()));
+    public static final RegistryObject<Item> MAGIC_BAT_EGG = tabItem("magic_bat_spawn_egg",
+            () -> new ForgeSpawnEggItem(MAGIC_BAT, 0x3B2A5C, 0x7FF0E0, new Item.Properties()));
+    public static final RegistryObject<Item> UNICORN_EGG = tabItem("unicorn_spawn_egg",
+            () -> new ForgeSpawnEggItem(UNICORN, 0xF4F1FF, 0xF0C060, new Item.Properties()));
+    public static final RegistryObject<Item> MINI_DRAGON_EGG = tabItem("mini_dragon_spawn_egg",
+            () -> new ForgeSpawnEggItem(MINI_DRAGON, 0xC8410F, 0x6FD6FF, new Item.Properties()));
 
     public static final RegistryObject<MenuType<SpellBookMenu>> SPELL_BOOK_MENU = MENUS.register("spell_book",
             () -> IForgeMenuType.create(SpellBookMenu::new));
@@ -282,6 +337,7 @@ public final class ModRegistry {
         SOUNDS.register(bus);
         TABS.register(bus);
         BLOCK_ENTITIES.register(bus);
+        POI_TYPES.register(bus);
     }
 
     private ModRegistry() {}

@@ -30,7 +30,7 @@ public class FrostSpiritEntity extends AbstractSpiritEntity {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide || tickCount % 10 != 0 || !isAlive()) return;
+        if (level().isClientSide || tickCount % 10 != 0 || !isAlive() || isCalm()) return;
         for (Player player : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(0.15),
                 p -> p.isAlive() && !p.isCreative() && !p.isSpectator())) {
             if (player.hurt(damageSources().freeze(), 2.0F)) {

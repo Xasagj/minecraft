@@ -2,6 +2,7 @@ package com.arcanespirits.client;
 
 import com.arcanespirits.ArcaneSpirits;
 import com.arcanespirits.entity.DarkSpiritEntity;
+import com.arcanespirits.entity.FairyEntity;
 import com.arcanespirits.entity.FireSpiritEntity;
 import com.arcanespirits.entity.FrostSpiritEntity;
 import com.arcanespirits.entity.GhostEntity;
@@ -51,6 +52,9 @@ public final class ClientSetup {
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SpiritModel.LAYER, SpiritModel::createLayer);
         event.registerLayerDefinition(MysticHumanoidModel.LAYER, MysticHumanoidModel::createLayer);
+        event.registerLayerDefinition(MagicBatModel.LAYER, MagicBatModel::createLayer);
+        event.registerLayerDefinition(MiniDragonModel.LAYER, MiniDragonModel::createLayer);
+        event.registerLayerDefinition(PetRenderers.Unicorn.LAYER, PetRenderers.Unicorn::createLayer);
     }
 
     @SubscribeEvent
@@ -72,6 +76,10 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModRegistry.GHOST.get(),
                 context -> new MysticMobRenderer<GhostEntity>(context, "ghost", true));
         event.registerBlockEntityRenderer(ModRegistry.RITUAL_ALTAR_ENTITY.get(), AltarRenderer::new);
+        event.registerEntityRenderer(ModRegistry.FAIRY.get(), context -> new SpiritRenderer<FairyEntity>(context, "fairy"));
+        event.registerEntityRenderer(ModRegistry.MAGIC_BAT.get(), PetRenderers.Bat::new);
+        event.registerEntityRenderer(ModRegistry.UNICORN.get(), PetRenderers.Unicorn::new);
+        event.registerEntityRenderer(ModRegistry.MINI_DRAGON.get(), PetRenderers.Dragon::new);
     }
 
     private ClientSetup() {}

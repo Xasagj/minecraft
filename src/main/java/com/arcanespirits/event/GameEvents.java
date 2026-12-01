@@ -4,6 +4,7 @@ import com.arcanespirits.ArcaneSpirits;
 import com.arcanespirits.ModConfigs;
 import com.arcanespirits.entity.AbstractMysticMob;
 import com.arcanespirits.entity.AbstractSpiritEntity;
+import com.arcanespirits.item.BondCrystalItem;
 import com.arcanespirits.item.SpellBookItem;
 import com.arcanespirits.magic.ArmorBonus;
 import com.arcanespirits.magic.Element;
@@ -13,6 +14,10 @@ import com.arcanespirits.magic.PlayerMagic;
 import com.arcanespirits.magic.SpellCasting;
 import com.arcanespirits.network.Network;
 import com.arcanespirits.registry.ModRegistry;
+import com.arcanespirits.world.BondData;
+import com.arcanespirits.world.BondSummons;
+import com.arcanespirits.world.MagicTravel;
+import com.arcanespirits.world.ModDimensions;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.ChatFormatting;
@@ -23,6 +28,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -42,6 +48,10 @@ import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.LootTableLoadEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -106,6 +116,13 @@ public final class GameEvents {
     @SubscribeEvent
     public static void playerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || !player.isAlive()) return;
+        // Falling off the edge of the magic island brings you home instead of into the void.
+        if (player.getY() < ModDimensions.FALL_OUT_Y && ModDimensions.isMagicWorld(player.level())) {
+            MagicTravel.sendHome(player);
+            player.displayClientMessage(Component.translatable("message.arcanespirits.fell_off")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+            return;
+        }
         PlayerMagic magic = MagicCapability.get(player);
         if (magic == null) return;
         long now = player.level().getGameTime();
@@ -141,6 +158,43 @@ public final class GameEvents {
                 player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 300, 0, true, false, true));
             }
         }
+    }
+
+    /** Bond Crystal on a creature: bind it. Runs before the creature's own interaction (sitting, riding...). */
+    @SubscribeEvent
+    public static void interactEntity(PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getItemStack().getItem() instanceof BondCrystalItem)) return;
+        if (!BondSummons.canBind(event.getEntity(), event.getTarget())) return;
+        if (event.getEntity() instanceof ServerPlayer player) BondSummons.bind(player, event.getItemStack(), event.getTarget());
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+    }
+
+    /** Keeps the last known place of bound creatures up to date. */
+    @SubscribeEvent
+    public static void livingTick(LivingEvent.LivingTickEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (entity.tickCount % 100 != 0 || entity.level().isClientSide
+                || !entity.getPersistentData().getBoolean(BondSummons.BONDED_TAG)) return;
+        BondData.get(entity.getServer()).update(entity);
+    }
+
+    @SubscribeEvent
+    public static void death(LivingDeathEvent event) {
+        LivingEntity entity = event.getEntity();
+        if (!entity.level().isClientSide && entity.getPersistentData().getBoolean(BondSummons.BONDED_TAG)) {
+            BondData.get(entity.getServer()).remove(entity.getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void serverTick(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) BondSummons.tick(event.getServer());
+    }
+
+    @SubscribeEvent
+    public static void serverStopping(ServerStoppingEvent event) {
+        BondSummons.releaseAll(event.getServer());
     }
 
     /** Full fire set: fire and lava do not hurt. */
@@ -332,7 +386,10 @@ public final class GameEvents {
                     magic.setMana(magic.maxMana());
                     Network.sync(player, magic);
                     return 1;
-                })));
+                }))
+                // Same as the mystic compass: to the island, or back home.
+                .then(Commands.literal("island").executes(context ->
+                        MagicTravel.compassTravel(context.getSource().getPlayerOrException()) ? 1 : 0)));
     }
 
     private GameEvents() {}

@@ -17,6 +17,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
@@ -92,6 +93,15 @@ public class SpellBoltEntity extends ThrowableProjectile implements ItemSupplier
             server.sendParticles(ParticleTypes.POOF, getX(), getY(), getZ(), 5, 0.2, 0.2, 0.2, 0.02);
             discard();
         }
+    }
+
+    /** A pet's bolt flies through its owner. */
+    @Override
+    protected boolean canHitEntity(Entity target) {
+        if (getOwner() instanceof TamableAnimal pet && target instanceof LivingEntity living && pet.isOwnedBy(living)) {
+            return false;
+        }
+        return super.canHitEntity(target);
     }
 
     @Override

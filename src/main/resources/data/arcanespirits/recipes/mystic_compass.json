@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FAD",
+    "BNB",
+    "ICI"
+  ],
+  "key": {
+    "F": {
+      "item": "arcanespirits:fire_amethyst_ingot"
+    },
+    "A": {
+      "item": "arcanespirits:frost_amethyst_ingot"
+    },
+    "D": {
+      "item": "arcanespirits:dark_amethyst_ingot"
+    },
+    "B": {
+      "item": "minecraft:amethyst_block"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    },
+    "I": {
+      "item": "arcanespirits:mystic_ingot"
+    },
+    "C": {
+      "item": "minecraft:compass"
+    }
+  },
+  "result": {
+    "item": "arcanespirits:mystic_compass"
+  }
+}
