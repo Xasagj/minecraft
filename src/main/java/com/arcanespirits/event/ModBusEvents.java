@@ -10,6 +10,7 @@ import com.arcanespirits.entity.FrostSpiritEntity;
 import com.arcanespirits.entity.GhostEntity;
 import com.arcanespirits.entity.MagicBatEntity;
 import com.arcanespirits.entity.MiniDragonEntity;
+import com.arcanespirits.entity.SilverDragonEntity;
 import com.arcanespirits.entity.UnicornEntity;
 import com.arcanespirits.entity.WizardEntity;
 import com.arcanespirits.entity.MysticArcherEntity;
@@ -48,6 +49,7 @@ public final class ModBusEvents {
         event.put(ModRegistry.UNICORN.get(), UnicornEntity.createAttributes().build());
         event.put(ModRegistry.MINI_DRAGON.get(), MiniDragonEntity.createAttributes().build());
         event.put(ModRegistry.DEMON.get(), DemonEntity.createAttributes().build());
+        event.put(ModRegistry.SILVER_DRAGON.get(), SilverDragonEntity.createAttributes().build());
         event.put(ModRegistry.WIZARD.get(), WizardEntity.createAttributes().build());
     }
 

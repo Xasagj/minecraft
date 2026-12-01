@@ -1,0 +1,9 @@
+{
+  "parent": "arcanespirits:block/ritual_altar",
+  "textures": {
+    "particle": "arcanespirits:block/dragon_altar_side",
+    "top": "arcanespirits:block/dragon_altar_top",
+    "side": "arcanespirits:block/dragon_altar_side",
+    "bottom": "arcanespirits:block/dragon_altar_bottom"
+  }
+}

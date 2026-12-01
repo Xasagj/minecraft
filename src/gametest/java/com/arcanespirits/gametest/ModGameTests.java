@@ -4,12 +4,15 @@ import com.arcanespirits.ArcaneSpirits;
 import com.arcanespirits.block.RitualAltarBlockEntity;
 import com.arcanespirits.entity.AbstractMysticMob;
 import com.arcanespirits.entity.DemonEntity;
+import com.arcanespirits.entity.SilverDragonEntity;
 import com.arcanespirits.entity.WizardEntity;
 import com.arcanespirits.entity.FairyEntity;
 import com.arcanespirits.entity.MiniDragonEntity;
 import com.arcanespirits.entity.SpellBoltEntity;
 import com.arcanespirits.entity.SpellZoneEntity;
 import com.arcanespirits.item.ArmorTier;
+import com.arcanespirits.item.DragonCloakItem;
+import com.arcanespirits.item.DragonEyeItem;
 import com.arcanespirits.item.MagicArmorItem;
 import com.arcanespirits.item.SpellBookItem;
 import com.arcanespirits.magic.ArmorBonus;
@@ -28,6 +31,8 @@ import com.arcanespirits.world.BondSummons;
 import com.arcanespirits.world.MagicTravel;
 import com.arcanespirits.world.ModDimensions;
 import com.arcanespirits.world.MysticPortal;
+import com.arcanespirits.world.DragonIsland;
+import com.arcanespirits.world.DragonRitual;
 import com.arcanespirits.world.WizardTower;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.item.trading.MerchantOffer;
@@ -85,14 +90,16 @@ public class ModGameTests {
             helper.assertTrue(server.getRecipeManager().byKey(ArcaneSpirits.id(recipe)).isPresent(), "recipe " + recipe);
         }
         for (String advancement : new String[]{"root", "first_cast", "element_master", "all_elements",
-                "mystic_ingot", "first_ritual", "amethyst_armor", "magic_portal", "magic_world", "tame_dragon", "mystic_compass", "summon_demon", "slay_demon", "wizard_trade"}) {
+                "mystic_ingot", "first_ritual", "amethyst_armor", "magic_portal", "magic_world", "tame_dragon", "mystic_compass", "summon_demon", "slay_demon", "wizard_trade",
+                "dragon_sacrifice", "slay_silver_dragon", "dragon_cloak"}) {
             helper.assertTrue(server.getAdvancements().getAdvancement(ArcaneSpirits.id(advancement)) != null,
                     "advancement " + advancement);
         }
         for (String table : new String[]{"entities/fire_spirit", "entities/frost_spirit", "entities/dark_spirit", "blocks/mage_table",
                 "blocks/mystic_ore", "blocks/deepslate_mystic_ore", "blocks/chalk_mark", "blocks/ritual_altar",
                 "entities/mystic_archer", "entities/mystic_mage", "entities/warlock", "entities/ghost",
-                "entities/fairy", "entities/unicorn", "chests/ruined_mystic_portal", "blocks/mystic_bricks", "chests/wizard_tower"}) {
+                "entities/fairy", "entities/unicorn", "chests/ruined_mystic_portal", "blocks/mystic_bricks", "chests/wizard_tower",
+                "entities/silver_dragon", "blocks/silver_dragon_egg"}) {
             helper.assertTrue(server.getLootData().getLootTable(ArcaneSpirits.id(table))
                     != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "loot table " + table);
         }
@@ -341,6 +348,13 @@ public class ModGameTests {
             helper.assertTrue(offer.getBaseCostA().is(Items.AMETHYST_SHARD), "a trade not paid in amethyst");
         }
 
+        // The dragon islet: built once, with its altar.
+        BlockPos dragonAltar = DragonIsland.ensureBuilt(magic);
+        helper.assertTrue(dragonAltar != null, "dragon islet not built");
+        helper.assertTrue(dragonAltar.equals(DragonIsland.ensureBuilt(magic)), "second islet built");
+        helper.assertTrue(magic.getBlockState(dragonAltar).is(ModRegistry.DRAGON_ALTAR.get()), "no dragon altar on the islet");
+        helper.assertTrue(dragonAltar.getZ() < -150, "islet not beyond the island edge: " + dragonAltar);
+
         // The first arrival builds the island portal, the second one finds it (POI) instead of building another.
         var first = MysticPortal.islandPortalArrival(magic);
         var second = MysticPortal.islandPortalArrival(magic);
@@ -479,6 +493,74 @@ public class ModGameTests {
                 + ", stopped by " + helper.getLevel().getBlockState(BlockPos.containing(beam.end())));
         helper.assertTrue(pig.isOnFire(), "pig not burning");
         helper.assertTrue(new ItemStack(ModRegistry.FIRE_STAFF.get()).getMaxDamage() == 0, "the staff must never break");
+        pig.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "silver_dragon", timeoutTicks = 200)
+    public static void sacrificeWakesSilverDragon(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "dragon_keeper");
+        BlockPos altar = new BlockPos(4, 2, 4);
+        helper.setBlock(altar, ModRegistry.DRAGON_ALTAR.get());
+        BlockPos absolute = helper.absolutePos(altar);
+        helper.assertTrue(!DragonRitual.trySummon(helper.getLevel(), absolute, player), "summoned without a sacrifice");
+
+        MiniDragonEntity pet = helper.spawnWithNoFreeWill(ModRegistry.MINI_DRAGON.get(), new BlockPos(6, 2, 4));
+        pet.setTame(true);
+        pet.setOwnerUUID(player.getUUID());
+        // The first use only warns, the second one sacrifices.
+        helper.assertTrue(!DragonRitual.trySummon(helper.getLevel(), absolute, player), "no confirmation asked");
+        helper.assertTrue(pet.isAlive(), "pet sacrificed without confirmation");
+        helper.assertTrue(DragonRitual.trySummon(helper.getLevel(), absolute, player), "summoning failed");
+        helper.assertTrue(pet.isRemoved(), "the little dragon was not sacrificed");
+        var dragons = helper.getLevel().getEntitiesOfClass(SilverDragonEntity.class, new AABB(absolute).inflate(16));
+        helper.assertTrue(dragons.size() == 1, "silver dragons: " + dragons.size());
+        SilverDragonEntity dragon = dragons.get(0);
+        helper.assertTrue(absolute.equals(dragon.home()), "dragon does not know its altar");
+        helper.assertTrue(!DragonRitual.trySummon(helper.getLevel(), absolute, player), "a second dragon while one is awake");
+
+        // The reward appears on the altar.
+        dragon.spawnReward(helper.getLevel());
+        helper.assertBlockPresent(ModRegistry.SILVER_DRAGON_EGG.get(), altar.above());
+        boolean cloak = false, eye = false;
+        for (ItemEntity item : helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(absolute).inflate(3))) {
+            if (item.getItem().is(ModRegistry.DRAGON_CLOAK.get())) cloak = true;
+            if (item.getItem().is(ModRegistry.DRAGON_EYE.get())) eye = true;
+        }
+        helper.assertTrue(cloak && eye, "reward missing: cloak " + cloak + ", eye " + eye);
+        dragon.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "dragon_items")
+    public static void dragonCloakAndEye(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "rider");
+        player.getAbilities().mayfly = false;
+        ItemStack cloak = new ItemStack(ModRegistry.DRAGON_CLOAK.get());
+        player.setItemSlot(EquipmentSlot.CHEST, cloak);
+        DragonCloakItem.updateFlight(player);
+        helper.assertTrue(player.getAbilities().mayfly, "the cloak does not give flight");
+        helper.assertTrue(cloak.canElytraFly(player), "the cloak does not glide");
+        player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        DragonCloakItem.updateFlight(player);
+        helper.assertTrue(!player.getAbilities().mayfly, "flight stays after taking the cloak off");
+
+        PlayerMagic magic = MagicCapability.get(player);
+        magic.setMana(100);
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(4, 2, 4));
+        helper.assertTrue(DragonEyeItem.cast(player, DragonEyeItem.DragonSpell.ROAR), "roar not cast");
+        helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "roar did not hurt the pig");
+        helper.assertTrue(magic.mana() == 70, "roar mana: " + magic.mana());
+        helper.assertTrue(DragonEyeItem.cast(player, DragonEyeItem.DragonSpell.WINGS), "wings not cast");
+        helper.assertTrue(player.hasEffect(MobEffects.SLOW_FALLING), "no slow falling after wings");
+        helper.assertTrue(DragonEyeItem.cast(player, DragonEyeItem.DragonSpell.BREATH), "breath not cast");
+        var fireballs = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.projectile.DragonFireball.class,
+                player.getBoundingBox().inflate(4));
+        helper.assertTrue(!fireballs.isEmpty(), "no dragon fireball");
+        fireballs.forEach(net.minecraft.world.entity.Entity::discard);
+        helper.assertTrue(magic.mana() == 25, "mana after three spells: " + magic.mana());
+        magic.setMana(10);
+        helper.assertTrue(!DragonEyeItem.cast(player, DragonEyeItem.DragonSpell.ROAR), "cast without mana");
         pig.discard();
         helper.succeed();
     }

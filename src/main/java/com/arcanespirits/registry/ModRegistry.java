@@ -3,11 +3,13 @@ package com.arcanespirits.registry;
 import com.arcanespirits.ArcaneSpirits;
 import com.arcanespirits.block.ArcaneIceBlock;
 import com.arcanespirits.block.ChalkMarkBlock;
+import com.arcanespirits.block.DragonAltarBlock;
 import com.arcanespirits.block.FireTrailBlock;
 import com.arcanespirits.block.MageTableBlock;
 import com.arcanespirits.block.MysticPortalBlock;
 import com.arcanespirits.block.RitualAltarBlock;
 import com.arcanespirits.block.RitualAltarBlockEntity;
+import com.arcanespirits.block.SilverDragonEggBlock;
 import com.arcanespirits.entity.DarkSpiritEntity;
 import com.arcanespirits.entity.DemonEntity;
 import com.arcanespirits.entity.FairyEntity;
@@ -19,6 +21,7 @@ import com.arcanespirits.entity.MiniDragonEntity;
 import com.arcanespirits.entity.MysticArcherEntity;
 import com.arcanespirits.entity.MysticMageEntity;
 import com.arcanespirits.entity.SpellBoltEntity;
+import com.arcanespirits.entity.SilverDragonEntity;
 import com.arcanespirits.entity.SpellZoneEntity;
 import com.arcanespirits.entity.UnicornEntity;
 import com.arcanespirits.entity.WizardEntity;
@@ -27,6 +30,8 @@ import com.arcanespirits.item.ArmorTier;
 import com.arcanespirits.item.AwakeningScrollItem;
 import com.arcanespirits.item.BondCrystalItem;
 import com.arcanespirits.item.DemonScrollItem;
+import com.arcanespirits.item.DragonCloakItem;
+import com.arcanespirits.item.DragonEyeItem;
 import com.arcanespirits.item.EssenceItem;
 import com.arcanespirits.item.FireStaffItem;
 import com.arcanespirits.item.MagicArmorItem;
@@ -118,6 +123,13 @@ public final class ModRegistry {
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA).noCollission().strength(-1.0F)
                     .sound(SoundType.GLASS).lightLevel(s -> 11).noLootTable().pushReaction(PushReaction.BLOCK)));
 
+    public static final RegistryObject<Block> DRAGON_ALTAR = BLOCKS.register("dragon_altar", () -> new DragonAltarBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1.0F, 3600000.0F).noLootTable()
+                    .noOcclusion().sound(SoundType.AMETHYST).lightLevel(s -> 7)));
+    public static final RegistryObject<Block> SILVER_DRAGON_EGG = BLOCKS.register("silver_dragon_egg", () -> new SilverDragonEggBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0F, 9.0F).requiresCorrectToolForDrops()
+                    .noOcclusion().lightLevel(s -> 3).pushReaction(PushReaction.DESTROY)));
+
     /** Lets portals be found quickly, like the nether portal. */
     public static final RegistryObject<PoiType> MYSTIC_PORTAL_POI = POI_TYPES.register("mystic_portal",
             () -> new PoiType(ImmutableSet.copyOf(MYSTIC_PORTAL.get().getStateDefinition().getPossibleStates()), 0, 1));
@@ -191,6 +203,14 @@ public final class ModRegistry {
     public static final RegistryObject<Item> FIRE_STAFF = tabItem("fire_staff",
             () -> new FireStaffItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
+    // Silver Dragon rewards.
+    public static final RegistryObject<Item> SILVER_DRAGON_EGG_ITEM = tabItem("silver_dragon_egg",
+            () -> new BlockItem(SILVER_DRAGON_EGG.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> DRAGON_CLOAK = tabItem("dragon_cloak",
+            () -> new DragonCloakItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> DRAGON_EYE = tabItem("dragon_eye",
+            () -> new DragonEyeItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
+
     /** material -> slot type -> item, e.g. fire_mystic_helmet, dark_amethyst_boots. */
     private static final Map<MagicArmorMaterial, Map<ArmorItem.Type, RegistryObject<Item>>> ARMOR = new EnumMap<>(MagicArmorMaterial.class);
 
@@ -246,6 +266,9 @@ public final class ModRegistry {
     public static final RegistryObject<EntityType<DemonEntity>> DEMON = ENTITIES.register("demon",
             () -> EntityType.Builder.<DemonEntity>of(DemonEntity::new, MobCategory.MONSTER).fireImmune()
                     .sized(0.9F, 2.9F).clientTrackingRange(16).build("demon"));
+    public static final RegistryObject<EntityType<SilverDragonEntity>> SILVER_DRAGON = ENTITIES.register("silver_dragon",
+            () -> EntityType.Builder.<SilverDragonEntity>of(SilverDragonEntity::new, MobCategory.MONSTER).fireImmune()
+                    .sized(5.0F, 3.0F).clientTrackingRange(20).build("silver_dragon"));
     public static final RegistryObject<EntityType<WizardEntity>> WIZARD = ENTITIES.register("wizard",
             () -> EntityType.Builder.<WizardEntity>of(WizardEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F).clientTrackingRange(10).build("wizard"));
@@ -277,6 +300,8 @@ public final class ModRegistry {
             () -> new ForgeSpawnEggItem(MINI_DRAGON, 0xC8410F, 0x6FD6FF, new Item.Properties()));
     public static final RegistryObject<Item> DEMON_EGG = tabItem("demon_spawn_egg",
             () -> new ForgeSpawnEggItem(DEMON, 0x2A0A08, 0xFF6A1A, new Item.Properties()));
+    public static final RegistryObject<Item> SILVER_DRAGON_SPAWN_EGG = tabItem("silver_dragon_spawn_egg",
+            () -> new ForgeSpawnEggItem(SILVER_DRAGON, 0xC8D0DC, 0x6FA8FF, new Item.Properties()));
     public static final RegistryObject<Item> WIZARD_EGG = tabItem("wizard_spawn_egg",
             () -> new ForgeSpawnEggItem(WIZARD, 0x3A2A7A, 0xF0F0F0, new Item.Properties()));
 

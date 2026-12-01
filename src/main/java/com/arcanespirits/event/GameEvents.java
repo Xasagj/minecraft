@@ -5,6 +5,8 @@ import com.arcanespirits.ModConfigs;
 import com.arcanespirits.entity.AbstractMysticMob;
 import com.arcanespirits.entity.AbstractSpiritEntity;
 import com.arcanespirits.item.BondCrystalItem;
+import com.arcanespirits.item.DragonCloakItem;
+import com.arcanespirits.item.DragonEyeItem;
 import com.arcanespirits.item.SpellBookItem;
 import com.arcanespirits.magic.ArmorBonus;
 import com.arcanespirits.magic.Element;
@@ -18,6 +20,7 @@ import com.arcanespirits.world.BondData;
 import com.arcanespirits.world.BondSummons;
 import com.arcanespirits.world.MagicTravel;
 import com.arcanespirits.world.ModDimensions;
+import com.arcanespirits.world.DragonIsland;
 import com.arcanespirits.world.WizardTower;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -110,6 +113,7 @@ public final class GameEvents {
         // The wizard tower is built the first time anyone reaches the island.
         if (event.getTo() == ModDimensions.MAGIC_WORLD && event.getEntity() instanceof ServerPlayer player) {
             WizardTower.ensureBuilt(player.serverLevel());
+            DragonIsland.ensureBuilt(player.serverLevel());
         }
     }
 
@@ -130,6 +134,7 @@ public final class GameEvents {
                     .withStyle(ChatFormatting.LIGHT_PURPLE), true);
             return;
         }
+        DragonCloakItem.updateFlight(player);
         PlayerMagic magic = MagicCapability.get(player);
         if (magic == null) return;
         long now = player.level().getGameTime();
@@ -147,7 +152,7 @@ public final class GameEvents {
         if (player.tickCount % 20 == 0) {
             int regen = magic.inCombat(now) ? ModConfigs.REGEN_IN_COMBAT.get() : ModConfigs.REGEN_OUT_OF_COMBAT.get();
             magic.setMana(magic.mana() + (float) (regen * ModConfigs.MANA_REGEN_MULTIPLIER.get()
-                    * ArmorBonus.regenMultiplier(player)));
+                    * ArmorBonus.regenMultiplier(player) * DragonEyeItem.regenMultiplier(player)));
             Network.sync(player, magic);
             applySetEffects(player);
         }
@@ -250,6 +255,7 @@ public final class GameEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!(player.getMainHandItem().getItem() instanceof SpellBookItem)
                 && !(player.getOffhandItem().getItem() instanceof SpellBookItem)) return;
+        DragonCloakItem.updateFlight(player);
         PlayerMagic magic = MagicCapability.get(player);
         if (magic == null) return;
         Element element = magic.active();
@@ -286,6 +292,7 @@ public final class GameEvents {
             }
         }
         if (!(victim instanceof ServerPlayer player)) return;
+        DragonCloakItem.updateFlight(player);
         PlayerMagic magic = MagicCapability.get(player);
         if (magic == null) return;
         if (attacker != null) magic.markCombat(now);
@@ -397,6 +404,14 @@ public final class GameEvents {
                 // Same as the mystic compass: to the island, or back home.
                 .then(Commands.literal("island").executes(context ->
                         MagicTravel.compassTravel(context.getSource().getPlayerOrException()) ? 1 : 0))
+                .then(Commands.literal("dragon_island").executes(context -> {
+                    var magic = context.getSource().getServer().getLevel(ModDimensions.MAGIC_WORLD);
+                    var pos = magic == null ? null : DragonIsland.ensureBuilt(magic);
+                    if (pos == null) return 0;
+                    context.getSource().sendSuccess(() -> Component.translatable("message.arcanespirits.dragon_island_at",
+                            pos.getX(), pos.getY(), pos.getZ()), false);
+                    return 1;
+                }))
                 .then(Commands.literal("tower").executes(context -> {
                     var server = context.getSource().getServer();
                     var magic = server.getLevel(ModDimensions.MAGIC_WORLD);
