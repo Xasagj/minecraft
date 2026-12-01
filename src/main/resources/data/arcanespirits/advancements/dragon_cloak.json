@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "arcanespirits:dragon_cloak"
+    },
+    "title": {
+      "translate": "advancements.arcanespirits.dragon_cloak.title"
+    },
+    "description": {
+      "translate": "advancements.arcanespirits.dragon_cloak.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "cloak": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "arcanespirits:dragon_cloak"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "arcanespirits:slay_silver_dragon"
+}

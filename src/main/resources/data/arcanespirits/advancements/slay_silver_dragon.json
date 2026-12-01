@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "item": "arcanespirits:silver_dragon_egg"
+    },
+    "title": {
+      "translate": "advancements.arcanespirits.slay_silver_dragon.title"
+    },
+    "description": {
+      "translate": "advancements.arcanespirits.slay_silver_dragon.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "killed": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "arcanespirits:silver_dragon"
+        }
+      }
+    }
+  },
+  "parent": "arcanespirits:dragon_sacrifice"
+}

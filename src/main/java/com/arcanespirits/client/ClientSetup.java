@@ -14,6 +14,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -55,6 +56,7 @@ public final class ClientSetup {
         event.registerLayerDefinition(MagicBatModel.LAYER, MagicBatModel::createLayer);
         event.registerLayerDefinition(WizardArmorModel.LAYER, WizardArmorModel::createLayer);
         event.registerLayerDefinition(DemonRenderer.EXTRAS, DemonRenderer::createExtrasLayer);
+        event.registerLayerDefinition(SilverDragonModel.LAYER, SilverDragonModel::createLayer);
         event.registerLayerDefinition(MiniDragonModel.LAYER, MiniDragonModel::createLayer);
         event.registerLayerDefinition(PetRenderers.Unicorn.LAYER, PetRenderers.Unicorn::createLayer);
     }
@@ -84,6 +86,16 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModRegistry.MINI_DRAGON.get(), PetRenderers.Dragon::new);
         event.registerEntityRenderer(ModRegistry.DEMON.get(), DemonRenderer::new);
         event.registerEntityRenderer(ModRegistry.WIZARD.get(), WizardRenderer::new);
+        event.registerEntityRenderer(ModRegistry.SILVER_DRAGON.get(), SilverDragonRenderer::new);
+    }
+
+    /** The dragon cloak is drawn on players of both skin types. */
+    @SubscribeEvent
+    public static void playerLayers(EntityRenderersEvent.AddLayers event) {
+        for (String skin : event.getSkins()) {
+            PlayerRenderer renderer = event.getSkin(skin);
+            if (renderer != null) renderer.addLayer(new DragonCloakLayer(renderer));
+        }
     }
 
     private ClientSetup() {}
