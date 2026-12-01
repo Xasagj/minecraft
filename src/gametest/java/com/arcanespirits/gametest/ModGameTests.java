@@ -452,15 +452,16 @@ public class ModGameTests {
     /** Own batch: the crater is wider than the test area and must not break neighbouring tests. */
     @GameTest(template = "floor", batch = "demon_blast")
     public static void demonExplosionLeavesStaff(GameTestHelper helper) {
-        DemonEntity demon = helper.spawnWithNoFreeWill(ModRegistry.DEMON.get(), new BlockPos(4, 1, 4));
+        DemonEntity demon = helper.spawnWithNoFreeWill(ModRegistry.DEMON.get(), new BlockPos(4, 2, 4));
         demon.detonate(helper.getLevel());
         boolean staff = false;
         for (ItemEntity item : helper.getLevel().getEntitiesOfClass(ItemEntity.class, demon.getBoundingBox().inflate(4))) {
             if (item.getItem().is(ModRegistry.FIRE_STAFF.get())) staff = true;
         }
         helper.assertTrue(staff, "no staff after the explosion");
-        // The crater: the test floor under the demon is gone.
-        helper.assertBlockPresent(Blocks.AIR, new BlockPos(4, 0, 4));
+        // The crater: the stone floor under the demon (relative y = 1) and its neighbours are gone.
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(4, 1, 4));
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(7, 1, 4));
         demon.discard();
         helper.succeed();
     }
@@ -468,9 +469,9 @@ public class ModGameTests {
     @GameTest(template = "floor", batch = "staff")
     public static void fireBeamBurnsTarget(GameTestHelper helper) {
         ServerPlayer player = player(helper, "beam");
-        // Start inside the test area: its edge holds the test framework's own blocks.
-        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(4, 1, 7));
-        Vec3 from = helper.absoluteVec(new Vec3(4.5, 1.4, 3.5));
+        // The floor template is placed one block up: its stone is at relative y = 1, so stand on it at y = 2.
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(4, 2, 7));
+        Vec3 from = helper.absoluteVec(new Vec3(4.5, 2.4, 3.5));
         Vec3 to = pig.position().add(0, 0.4, 0);
         FireBeam.Result beam = FireBeam.fire(helper.getLevel(), player, from, to.subtract(from), 16.0, 9.0F, true);
         helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "pig not hit by the beam: from " + from + " to " + beam.end()
