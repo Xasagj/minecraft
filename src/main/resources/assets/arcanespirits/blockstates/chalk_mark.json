@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "arcanespirits:block/chalk_mark",
+        "y": 0
+      },
+      {
+        "model": "arcanespirits:block/chalk_mark",
+        "y": 90
+      },
+      {
+        "model": "arcanespirits:block/chalk_mark",
+        "y": 180
+      },
+      {
+        "model": "arcanespirits:block/chalk_mark",
+        "y": 270
+      }
+    ]
+  }
+}

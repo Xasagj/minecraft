@@ -9,7 +9,8 @@ import java.util.Map;
 public final class ModConfigs {
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.DoubleValue DAMAGE_MULTIPLIER, SHIELD_MULTIPLIER, MANA_COST_MULTIPLIER,
-            MANA_REGEN_MULTIPLIER, DROP_MULTIPLIER, BONUS_ESSENCE_CHANCE;
+            MANA_REGEN_MULTIPLIER, DROP_MULTIPLIER, BONUS_ESSENCE_CHANCE, ARMOR_PIECE_BONUS, UPGRADED_PIECE_BONUS,
+            ALTAR_DUNGEON_CHANCE, ALTAR_VILLAGE_CHANCE, MOB_ARMOR_DROP_CHANCE;
     public static final ForgeConfigSpec.IntValue BASE_MANA, MAX_MANA, REGEN_IN_COMBAT, REGEN_OUT_OF_COMBAT,
             ORBS_PER_PROGRESS, PROGRESS_PER_LEVEL, TELEPORT_CRAFT_LEVEL;
     public static final ForgeConfigSpec.BooleanValue EMPOWERED_SPELLS;
@@ -39,6 +40,20 @@ public final class ModConfigs {
         EMPOWERED_SPELLS = b.comment("Unlock empowered spells at levels 5 and 10").define("empoweredSpells", true);
         TELEPORT_CRAFT_LEVEL = b.comment("Element level required to craft teleport scrolls (1 = no requirement)")
                 .defineInRange("teleportScrollCraftLevel", 1, 1, 10);
+        b.pop();
+        b.push("armor");
+        ARMOR_PIECE_BONUS = b.comment("Per mystic armor piece: spell damage bonus and mana cost reduction of its element")
+                .defineInRange("mysticPieceBonus", 0.04, 0.0, 0.25);
+        UPGRADED_PIECE_BONUS = b.comment("Same for an amethyst (upgraded) armor piece")
+                .defineInRange("amethystPieceBonus", 0.07, 0.0, 0.25);
+        MOB_ARMOR_DROP_CHANCE = b.comment("Chance for each armor piece worn by a mystic archer, mage or warlock to drop")
+                .defineInRange("mobArmorDropChance", 0.12, 0.0, 1.0);
+        b.pop();
+        b.push("ritual");
+        ALTAR_DUNGEON_CHANCE = b.comment("Chance to find a Ritual Altar in a dungeon chest")
+                .defineInRange("altarDungeonChance", 0.3, 0.0, 1.0);
+        ALTAR_VILLAGE_CHANCE = b.comment("Chance to find a Ritual Altar in a village house or temple chest")
+                .defineInRange("altarVillageChance", 0.12, 0.0, 1.0);
         b.pop();
         b.push("spells");
         for (Spell s : Spell.values()) {

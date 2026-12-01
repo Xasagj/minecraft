@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "arcanespirits:block/mystic_portal_x"
+    },
+    "axis=z": {
+      "model": "arcanespirits:block/mystic_portal_z"
+    }
+  }
+}

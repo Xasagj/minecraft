@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IAI",
+    "AEA",
+    "IAI"
+  ],
+  "key": {
+    "I": {
+      "item": "arcanespirits:mystic_ingot"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "E": {
+      "item": "minecraft:ender_eye"
+    }
+  },
+  "result": {
+    "item": "arcanespirits:bond_crystal"
+  }
+}

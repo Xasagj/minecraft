@@ -17,7 +17,7 @@ import java.util.List;
 
 /** Shown while the radial key is held: point at a spell and release the key (or click). */
 public class RadialMenuScreen extends Screen {
-    private static final int RADIUS = 70;
+    private static final int MIN_RADIUS = 70;
     private static final int DEAD_ZONE = 24;
 
     private final InteractionHand hand;
@@ -38,6 +38,8 @@ public class RadialMenuScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(0, 0, width, height, 0x55000000);
+        // Grows with the number of spells so the icons never overlap.
+        int radius = Math.max(MIN_RADIUS, spells.size() * 7);
         int cx = width / 2;
         int cy = height / 2;
         double dx = mouseX - cx;
@@ -52,8 +54,8 @@ public class RadialMenuScreen extends Screen {
         for (int i = 0; i < spells.size(); i++) {
             Spell spell = spells.get(i);
             double angle = Math.PI * 2 * i / spells.size();
-            int x = cx + (int) (Math.sin(angle) * RADIUS);
-            int y = cy - (int) (Math.cos(angle) * RADIUS);
+            int x = cx + (int) (Math.sin(angle) * radius);
+            int y = cy - (int) (Math.cos(angle) * radius);
             int half = i == hovered ? 16 : 13;
             graphics.fill(x - half, y - half, x + half, y + half, spell.element().color());
             graphics.fill(x - half + 2, y - half + 2, x + half - 2, y + half - 2, 0xEE1A1626);

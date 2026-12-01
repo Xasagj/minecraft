@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "arcanespirits:mystic_compass"
+    },
+    "title": {
+      "translate": "advancements.arcanespirits.mystic_compass.title"
+    },
+    "description": {
+      "translate": "advancements.arcanespirits.mystic_compass.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "compass": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "arcanespirits:mystic_compass"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "arcanespirits:magic_world"
+}

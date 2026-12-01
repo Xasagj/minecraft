@@ -3,6 +3,7 @@ package com.arcanespirits.magic;
 import com.arcanespirits.ModConfigs;
 import com.arcanespirits.block.ArcaneIceBlock;
 import com.arcanespirits.entity.SpellBoltEntity;
+import com.arcanespirits.entity.SpellZoneEntity;
 import com.arcanespirits.network.Network;
 import com.arcanespirits.registry.ModRegistry;
 import net.minecraft.ChatFormatting;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -52,7 +54,9 @@ public final class SpellCasting {
                     String.format("%.1f", cooldown / 20.0F)));
             return false;
         }
-        int cost = spell.manaCost(lvl);
+        // Elemental armor makes spells of its element cheaper and stronger.
+        int cost = (int) Math.ceil(spell.manaCost(lvl) * ArmorBonus.costMultiplier(player, spell.element()) - 1.0E-6);
+        float power = ArmorBonus.damageMultiplier(player, spell.element());
         boolean creative = player.getAbilities().instabuild;
         if (!creative && magic.mana() < cost) {
             fail(player, Component.translatable("message.arcanespirits.no_mana", cost, (int) magic.mana()));
@@ -60,9 +64,11 @@ public final class SpellCasting {
         }
 
         boolean success = switch (spell.type()) {
-            case ATTACK -> castBolt(player, spell.element(), lvl);
+            case ATTACK -> castBolt(player, spell.element(), lvl, power);
             case SHIELD -> castShield(player, magic, spell.element(), lvl);
-            case TELEPORT -> castTeleport(player, spell.element(), lvl);
+            case TELEPORT -> castTeleport(player, spell.element(), lvl, power);
+            case NOVA -> castNova(player, spell.element(), lvl, power);
+            case STORM -> castStorm(player, spell.element(), lvl, power);
         };
         if (!success) {
             fail(player, Component.translatable("message.arcanespirits.no_space"));
@@ -97,8 +103,8 @@ public final class SpellCasting {
         level.sendParticles(element.particle(), player.getX(), player.getY() + 1.0, player.getZ(), 20, 0.4, 0.6, 0.4, 0.03);
     }
 
-    private static boolean castBolt(ServerPlayer player, Element element, int lvl) {
-        SpellBoltEntity bolt = new SpellBoltEntity(player.level(), player, element, lvl);
+    private static boolean castBolt(ServerPlayer player, Element element, int lvl, float power) {
+        SpellBoltEntity bolt = new SpellBoltEntity(player.level(), player, element, lvl, power);
         bolt.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.8F, 0.3F);
         return player.level().addFreshEntity(bolt);
     }
@@ -125,7 +131,7 @@ public final class SpellCasting {
         magic.clearShield();
     }
 
-    private static boolean castTeleport(ServerPlayer player, Element element, int lvl) {
+    private static boolean castTeleport(ServerPlayer player, Element element, int lvl, float power) {
         double range = switch (element) {
             case FIRE -> 8.0;
             case FROST -> 10.0;
@@ -163,7 +169,7 @@ public final class SpellCasting {
             }
             case DARK -> player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 60, 0, false, false, true));
         }
-        if (lvl >= 5 && ModConfigs.EMPOWERED_SPELLS.get()) arrivalBurst(player, element, lvl);
+        if (lvl >= 5 && ModConfigs.EMPOWERED_SPELLS.get()) arrivalBurst(player, element, lvl, power);
         particleLine(level, start, destination, element.particle());
         return true;
     }
@@ -256,8 +262,8 @@ public final class SpellCasting {
         level.sendParticles(ParticleTypes.SNOWFLAKE, feet.x, feet.y + 0.1, feet.z, 25, 1.0, 0.1, 1.0, 0.01);
     }
 
-    private static void arrivalBurst(ServerPlayer player, Element element, int lvl) {
-        float damage = (float) ((2.0 + lvl * 0.3) * ModConfigs.DAMAGE_MULTIPLIER.get());
+    private static void arrivalBurst(ServerPlayer player, Element element, int lvl, float power) {
+        float damage = (float) ((2.0 + lvl * 0.3) * ModConfigs.DAMAGE_MULTIPLIER.get()) * power;
         for (LivingEntity victim : player.level().getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(2.5), e -> e != player && e.isAlive() && !e.isAlliedTo(player))) {
             if (victim instanceof Player other && !player.canHarmPlayer(other)) continue;
@@ -268,6 +274,84 @@ public final class SpellCasting {
                 case DARK -> victim.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0), player);
             }
         }
+    }
+
+    /**
+     * Hits everything around the caster. Fire: burns and pushes away. Frost: strong slowness and freezing.
+     * Dark: heals the caster for part of the damage dealt.
+     */
+    private static boolean castNova(ServerPlayer player, Element element, int lvl, float power) {
+        boolean empowered = ModConfigs.EMPOWERED_SPELLS.get();
+        final double radius = empowered && lvl >= 5 ? 6.0 : 5.0;
+        double base = switch (element) {
+            case FIRE -> 6.0;
+            case FROST -> 4.0;
+            case DARK -> 4.0;
+        };
+        float damage = (float) (base * (1.0 + 0.08 * (lvl - 1)) * ModConfigs.DAMAGE_MULTIPLIER.get()) * power;
+        ServerLevel level = player.serverLevel();
+        float drained = 0;
+        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius, 2.0, radius),
+                e -> e != player && e.isAlive() && !e.isAlliedTo(player) && e.distanceToSqr(player) <= radius * radius)) {
+            if (victim instanceof Player other && !player.canHarmPlayer(other)) continue;
+            if (!victim.hurt(player.damageSources().indirectMagic(player, player), damage)) continue;
+            switch (element) {
+                case FIRE -> {
+                    victim.setSecondsOnFire(5);
+                    Vec3 away = victim.position().subtract(player.position()).multiply(1.0, 0.0, 1.0).normalize().scale(0.6);
+                    victim.push(away.x, 0.25, away.z);
+                    victim.hurtMarked = true;
+                }
+                case FROST -> {
+                    victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 2), player);
+                    victim.setTicksFrozen(Math.max(victim.getTicksFrozen(), 300));
+                }
+                case DARK -> drained += damage;
+            }
+        }
+        if (drained > 0) player.heal(Math.min(8.0F, drained * 0.3F));
+
+        for (double r = 1.5; r <= radius + 1.0E-6; r += (radius - 1.5) / 2) {
+            int points = (int) (r * 10);
+            for (int i = 0; i < points; i++) {
+                double angle = Math.PI * 2 * i / points;
+                level.sendParticles(element.particle(), player.getX() + Math.cos(angle) * r, player.getY() + 0.3,
+                        player.getZ() + Math.sin(angle) * r, 1, 0.0, 0.1, 0.0, 0.01);
+            }
+        }
+        SoundEvent sound = switch (element) {
+            case FIRE -> SoundEvents.FIRECHARGE_USE;
+            case FROST -> SoundEvents.PLAYER_HURT_FREEZE;
+            case DARK -> SoundEvents.WARDEN_SONIC_CHARGE;
+        };
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 1.0F, 1.0F);
+        return true;
+    }
+
+    /** Leaves a lasting zone where the caster looks (a block, a creature, or the ground below the aimed point). */
+    private static boolean castStorm(ServerPlayer player, Element element, int lvl, float power) {
+        double range = 24.0;
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getLookAngle().scale(range));
+        BlockHitResult wall = player.level().clip(new ClipContext(eye, end,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        Vec3 point;
+        if (wall.getType() == HitResult.Type.MISS) {
+            BlockHitResult ground = player.level().clip(new ClipContext(end, end.add(0.0, -8.0, 0.0),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            point = ground.getType() == HitResult.Type.MISS ? end : ground.getLocation();
+        } else {
+            point = wall.getLocation();
+        }
+        LivingEntity target = findTarget(player, range);
+        if (target != null && target.distanceToSqr(eye) < point.distanceToSqr(eye)) point = target.position();
+
+        boolean empowered = ModConfigs.EMPOWERED_SPELLS.get();
+        float radius = empowered && lvl >= 5 ? 5.0F : 4.0F;
+        int duration = empowered && lvl >= 10 ? 140 : 100;
+        SpellZoneEntity zone = new SpellZoneEntity(player.level(), player, element, lvl, power, radius, duration);
+        zone.setPos(point.x, point.y, point.z);
+        return player.level().addFreshEntity(zone);
     }
 
     private static void particleLine(ServerLevel level, Vec3 from, Vec3 to, ParticleOptions particle) {

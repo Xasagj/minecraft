@@ -42,7 +42,7 @@ public class DarkSpiritEntity extends AbstractSpiritEntity {
         goalSelector.addGoal(2, new DarkMeleeGoal());
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                target -> !inLight() && lightAt(target.blockPosition()) < LIGHT_LIMIT));
+                target -> !isCalm() && !inLight() && lightAt(target.blockPosition()) < LIGHT_LIMIT));
     }
 
     @Override
@@ -53,6 +53,10 @@ public class DarkSpiritEntity extends AbstractSpiritEntity {
 
     public static boolean canSpawn(EntityType<DarkSpiritEntity> type, ServerLevelAccessor level, MobSpawnType reason,
                                    BlockPos pos, RandomSource random) {
+        // On the magic island they live in dark forests and caves, and are peaceful there.
+        if (inMagicWorld(level)) {
+            return isAirSpawn(level, pos) && groundBelow(level, pos, 4) && level.getMaxLocalRawBrightness(pos) <= 7;
+        }
         if (!notPeaceful(level) || !isAirSpawn(level, pos)) return false;
         if (reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION) return true;
         return pos.getY() < 0 && level.getMaxLocalRawBrightness(pos) <= 3;

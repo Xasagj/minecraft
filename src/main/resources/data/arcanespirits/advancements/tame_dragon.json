@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "item": "arcanespirits:mini_dragon_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.arcanespirits.tame_dragon.title"
+    },
+    "description": {
+      "translate": "advancements.arcanespirits.tame_dragon.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "tamed": {
+      "trigger": "minecraft:tame_animal",
+      "conditions": {
+        "entity": {
+          "type": "arcanespirits:mini_dragon"
+        }
+      }
+    }
+  },
+  "parent": "arcanespirits:magic_world"
+}

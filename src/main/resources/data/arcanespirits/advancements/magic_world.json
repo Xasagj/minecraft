@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "item": "arcanespirits:mystic_bricks"
+    },
+    "title": {
+      "translate": "advancements.arcanespirits.magic_world.title"
+    },
+    "description": {
+      "translate": "advancements.arcanespirits.magic_world.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "entered": {
+      "trigger": "minecraft:changed_dimension",
+      "conditions": {
+        "to": "arcanespirits:magic_world"
+      }
+    }
+  },
+  "parent": "arcanespirits:magic_portal"
+}

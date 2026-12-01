@@ -1,6 +1,7 @@
 package com.arcanespirits.entity;
 
 import com.arcanespirits.magic.Element;
+import com.arcanespirits.world.ModDimensions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -31,6 +32,11 @@ public abstract class AbstractSpiritEntity extends Monster {
     }
 
     public abstract Element element();
+
+    /** In the magic world spirits are peaceful: they never pick a fight, but still defend themselves. */
+    public boolean isCalm() {
+        return ModDimensions.isMagicWorld(level());
+    }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
@@ -67,6 +73,12 @@ public abstract class AbstractSpiritEntity extends Monster {
         }
     }
 
+    /** Calm spirits do not keep players awake. */
+    @Override
+    public boolean isPreventingPlayerRest(Player player) {
+        return !isCalm() && super.isPreventingPlayerRest(player);
+    }
+
     @Override
     public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
 
@@ -91,5 +103,17 @@ public abstract class AbstractSpiritEntity extends Monster {
 
     protected static boolean notPeaceful(ServerLevelAccessor level) {
         return level.getDifficulty() != Difficulty.PEACEFUL;
+    }
+
+    protected static boolean inMagicWorld(ServerLevelAccessor level) {
+        return level.getLevel().dimension() == ModDimensions.MAGIC_WORLD;
+    }
+
+    /** Over the magic island, not over the void around it. */
+    protected static boolean groundBelow(LevelAccessor level, BlockPos pos, int depth) {
+        for (int i = 1; i <= depth; i++) {
+            if (!level.getBlockState(pos.below(i)).isAir()) return true;
+        }
+        return false;
     }
 }

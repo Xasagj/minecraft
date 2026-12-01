@@ -18,16 +18,22 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
-/** Paper + essence + experience levels = scroll. Menu button id = SpellType ordinal. */
+/**
+ * Paper + essence + experience levels = spell scroll (menu button id = SpellType ordinal).
+ * Paper + amethyst shard = upgrade scroll for the ritual (button id UPGRADE_BUTTON).
+ */
 public class MageTableMenu extends AbstractContainerMenu {
     public static final int PAPER = 0;
     public static final int ESSENCE = 1;
     public static final int OUTPUT = 2;
-    public static final int INVENTORY_Y = 104;
+    public static final int INVENTORY_Y = 120;
+    public static final int UPGRADE_BUTTON = 10;
+    public static final int UPGRADE_XP_LEVELS = 3;
 
     private final ContainerLevelAccess access;
     private final SimpleContainer container = new SimpleContainer(3);
@@ -39,15 +45,15 @@ public class MageTableMenu extends AbstractContainerMenu {
     public MageTableMenu(int id, Inventory inventory, ContainerLevelAccess access) {
         super(ModRegistry.MAGE_TABLE_MENU.get(), id);
         this.access = access;
-        addSlot(new Slot(container, PAPER, 17, 24) {
+        addSlot(new Slot(container, PAPER, 17, 34) {
             @Override
             public boolean mayPlace(ItemStack stack) { return stack.is(Items.PAPER); }
         });
-        addSlot(new Slot(container, ESSENCE, 17, 48) {
+        addSlot(new Slot(container, ESSENCE, 17, 62) {
             @Override
-            public boolean mayPlace(ItemStack stack) { return stack.getItem() instanceof EssenceItem; }
+            public boolean mayPlace(ItemStack stack) { return isIngredient(stack); }
         });
-        addSlot(new Slot(container, OUTPUT, 143, 36) {
+        addSlot(new Slot(container, OUTPUT, 143, 48) {
             @Override
             public boolean mayPlace(ItemStack stack) { return false; }
         });
@@ -68,15 +74,32 @@ public class MageTableMenu extends AbstractContainerMenu {
                 ? Spell.of(essence.element(), type) : null;
     }
 
+    public static boolean isIngredient(ItemStack stack) {
+        return stack.getItem() instanceof EssenceItem || stack.is(Items.AMETHYST_SHARD);
+    }
+
     public boolean hasPaper() { return slots.get(PAPER).hasItem(); }
 
+    /** Amethyst in the ingredient slot switches the table to the upgrade scroll. */
+    public boolean hasAmethyst() { return slots.get(ESSENCE).getItem().is(Items.AMETHYST_SHARD); }
+
     public boolean outputAccepts(Spell spell) {
+        return outputAccepts(ModRegistry.scroll(spell));
+    }
+
+    public boolean outputAccepts(Item item) {
         ItemStack out = slots.get(OUTPUT).getItem();
-        return out.isEmpty() || (out.is(ModRegistry.scroll(spell)) && out.getCount() < out.getMaxStackSize());
+        return out.isEmpty() || (out.is(item) && out.getCount() < out.getMaxStackSize());
+    }
+
+    public boolean canCraftUpgrade(Player player) {
+        return hasPaper() && hasAmethyst() && outputAccepts(ModRegistry.UPGRADE_SCROLL.get())
+                && (player.getAbilities().instabuild || player.experienceLevel >= UPGRADE_XP_LEVELS);
     }
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (id == UPGRADE_BUTTON) return craftUpgrade(player);
         if (id < 0 || id >= SpellType.values().length) return false;
         SpellType type = SpellType.values()[id];
         Spell spell = spellFor(type);
@@ -95,20 +118,31 @@ public class MageTableMenu extends AbstractContainerMenu {
             }
         }
 
+        finishCraft(player, ModRegistry.scroll(spell), creative ? 0 : type.craftXpLevels());
+        return true;
+    }
+
+    private boolean craftUpgrade(Player player) {
+        if (!canCraftUpgrade(player)) return false;
+        if (player.level().isClientSide) return true;
+        finishCraft(player, ModRegistry.UPGRADE_SCROLL.get(), player.getAbilities().instabuild ? 0 : UPGRADE_XP_LEVELS);
+        return true;
+    }
+
+    private void finishCraft(Player player, Item result, int xpLevels) {
         container.removeItem(PAPER, 1);
         container.removeItem(ESSENCE, 1);
         ItemStack out = container.getItem(OUTPUT);
         if (out.isEmpty()) {
-            container.setItem(OUTPUT, new ItemStack(ModRegistry.scroll(spell)));
+            container.setItem(OUTPUT, new ItemStack(result));
         } else {
             out.grow(1);
             container.setChanged();
         }
-        if (!creative) player.giveExperienceLevels(-type.craftXpLevels());
+        if (xpLevels > 0) player.giveExperienceLevels(-xpLevels);
         access.execute((level, pos) -> level.playSound(null, pos, SoundEvents.ENCHANTMENT_TABLE_USE,
                 SoundSource.BLOCKS, 1.0F, 1.0F));
         broadcastChanges();
-        return true;
     }
 
     @Override
@@ -121,7 +155,7 @@ public class MageTableMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, OUTPUT + 1, slots.size(), true)) return ItemStack.EMPTY;
         } else if (stack.is(Items.PAPER)) {
             if (!moveItemStackTo(stack, PAPER, PAPER + 1, false)) return ItemStack.EMPTY;
-        } else if (stack.getItem() instanceof EssenceItem) {
+        } else if (isIngredient(stack)) {
             if (!moveItemStackTo(stack, ESSENCE, ESSENCE + 1, false)) return ItemStack.EMPTY;
         } else {
             return ItemStack.EMPTY;

@@ -17,6 +17,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
@@ -28,19 +29,26 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
-/** Projectile of all three attack spells. */
+/** Projectile of all three attack spells, also shot by mystic mages and warlocks. */
 public class SpellBoltEntity extends ThrowableProjectile implements ItemSupplier {
     private static final EntityDataAccessor<Integer> ELEMENT =
             SynchedEntityData.defineId(SpellBoltEntity.class, EntityDataSerializers.INT);
     private int spellLevel = 1;
+    /** Extra damage multiplier, e.g. from elemental armor. */
+    private float power = 1.0F;
 
     public SpellBoltEntity(EntityType<? extends SpellBoltEntity> type, Level level) {
         super(type, level);
     }
 
     public SpellBoltEntity(Level level, LivingEntity owner, Element element, int spellLevel) {
+        this(level, owner, element, spellLevel, 1.0F);
+    }
+
+    public SpellBoltEntity(Level level, LivingEntity owner, Element element, int spellLevel, float power) {
         super(ModRegistry.SPELL_BOLT.get(), owner, level);
         this.spellLevel = spellLevel;
+        this.power = power;
         entityData.set(ELEMENT, element.ordinal());
     }
 
@@ -87,6 +95,15 @@ public class SpellBoltEntity extends ThrowableProjectile implements ItemSupplier
         }
     }
 
+    /** A pet's bolt flies through its owner. */
+    @Override
+    protected boolean canHitEntity(Entity target) {
+        if (getOwner() instanceof TamableAnimal pet && target instanceof LivingEntity living && pet.isOwnedBy(living)) {
+            return false;
+        }
+        return super.canHitEntity(target);
+    }
+
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
@@ -107,7 +124,7 @@ public class SpellBoltEntity extends ThrowableProjectile implements ItemSupplier
         Element element = element();
         double base = element == Element.FIRE ? 6.0 : 5.0;
         // +8% per element level above 1.
-        float amount = (float) (base * (1.0 + 0.08 * (spellLevel - 1)) * ModConfigs.DAMAGE_MULTIPLIER.get()) * factor;
+        float amount = (float) (base * (1.0 + 0.08 * (spellLevel - 1)) * ModConfigs.DAMAGE_MULTIPLIER.get()) * power * factor;
         DamageSource source = damageSources().indirectMagic(this, owner);
         if (!target.hurt(source, amount)) return;
         boolean empowered = spellLevel >= 5 && ModConfigs.EMPOWERED_SPELLS.get();
@@ -127,6 +144,7 @@ public class SpellBoltEntity extends ThrowableProjectile implements ItemSupplier
         super.addAdditionalSaveData(tag);
         tag.putInt("Element", element().ordinal());
         tag.putInt("SpellLevel", spellLevel);
+        tag.putFloat("Power", power);
     }
 
     @Override
@@ -134,6 +152,7 @@ public class SpellBoltEntity extends ThrowableProjectile implements ItemSupplier
         super.readAdditionalSaveData(tag);
         entityData.set(ELEMENT, tag.getInt("Element"));
         spellLevel = Math.max(1, tag.getInt("SpellLevel"));
+        power = tag.contains("Power") ? tag.getFloat("Power") : 1.0F;
     }
 
     @Override

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " S ",
+    "SIS",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stone_bricks"
+    },
+    "I": {
+      "item": "arcanespirits:mystic_ingot"
+    }
+  },
+  "result": {
+    "item": "arcanespirits:mystic_bricks",
+    "count": 4
+  }
+}

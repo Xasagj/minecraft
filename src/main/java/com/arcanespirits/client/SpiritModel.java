@@ -1,7 +1,6 @@
 package com.arcanespirits.client;
 
 import com.arcanespirits.ArcaneSpirits;
-import com.arcanespirits.entity.AbstractSpiritEntity;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -13,9 +12,10 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Mob;
 
 /** Allay-shaped model: big head, small body, two arms and two wings. 32x32 texture. */
-public class SpiritModel<T extends AbstractSpiritEntity> extends HierarchicalModel<T> {
+public class SpiritModel<T extends Mob> extends HierarchicalModel<T> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(ArcaneSpirits.id("spirit"), "main");
 
     private final ModelPart root;

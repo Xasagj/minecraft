@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "minecraft:amethyst_shard"
+  },
+  "base": {
+    "item": "arcanespirits:fire_mystic_chestplate"
+  },
+  "addition": {
+    "item": "arcanespirits:fire_amethyst_ingot"
+  },
+  "result": {
+    "item": "arcanespirits:fire_amethyst_chestplate"
+  }
+}

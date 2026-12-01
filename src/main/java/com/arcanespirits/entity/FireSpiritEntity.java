@@ -30,7 +30,7 @@ public class FireSpiritEntity extends AbstractSpiritEntity {
         super.registerGoals();
         goalSelector.addGoal(2, new ShootFireballGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, target -> !isCalm()));
     }
 
     @Override
@@ -38,6 +38,7 @@ public class FireSpiritEntity extends AbstractSpiritEntity {
 
     public static boolean canSpawn(EntityType<FireSpiritEntity> type, ServerLevelAccessor level, MobSpawnType reason,
                                    BlockPos pos, RandomSource random) {
+        if (inMagicWorld(level)) return isAirSpawn(level, pos) && groundBelow(level, pos, 8);
         return notPeaceful(level) && isAirSpawn(level, pos);
     }
 

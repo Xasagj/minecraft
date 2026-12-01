@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "arcanespirits:awakening_scroll"
+    },
+    "title": {
+      "translate": "advancements.arcanespirits.magic_portal.title"
+    },
+    "description": {
+      "translate": "advancements.arcanespirits.magic_portal.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "arcanespirits:mystic_ingot"
+}
