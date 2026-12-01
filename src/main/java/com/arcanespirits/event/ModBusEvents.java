@@ -3,6 +3,7 @@ package com.arcanespirits.event;
 import com.arcanespirits.ArcaneSpirits;
 import com.arcanespirits.entity.AbstractSpiritEntity;
 import com.arcanespirits.entity.DarkSpiritEntity;
+import com.arcanespirits.entity.DemonEntity;
 import com.arcanespirits.entity.FairyEntity;
 import com.arcanespirits.entity.FireSpiritEntity;
 import com.arcanespirits.entity.FrostSpiritEntity;
@@ -10,6 +11,7 @@ import com.arcanespirits.entity.GhostEntity;
 import com.arcanespirits.entity.MagicBatEntity;
 import com.arcanespirits.entity.MiniDragonEntity;
 import com.arcanespirits.entity.UnicornEntity;
+import com.arcanespirits.entity.WizardEntity;
 import com.arcanespirits.entity.MysticArcherEntity;
 import com.arcanespirits.entity.MysticMageEntity;
 import com.arcanespirits.entity.WarlockEntity;
@@ -45,6 +47,8 @@ public final class ModBusEvents {
         event.put(ModRegistry.MAGIC_BAT.get(), MagicBatEntity.createAttributes().build());
         event.put(ModRegistry.UNICORN.get(), UnicornEntity.createAttributes().build());
         event.put(ModRegistry.MINI_DRAGON.get(), MiniDragonEntity.createAttributes().build());
+        event.put(ModRegistry.DEMON.get(), DemonEntity.createAttributes().build());
+        event.put(ModRegistry.WIZARD.get(), WizardEntity.createAttributes().build());
     }
 
     @SubscribeEvent

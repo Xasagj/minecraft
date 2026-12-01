@@ -85,8 +85,10 @@ public class RitualAltarBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
-        if (!ingot.isEmpty()) tag.put("Ingot", ingot.save(new CompoundTag()));
-        if (!catalyst.isEmpty()) tag.put("Catalyst", catalyst.save(new CompoundTag()));
+        // Always written, even when empty: an empty update tag is dropped by the packet,
+        // and the client would keep drawing items that are already gone.
+        tag.put("Ingot", ingot.save(new CompoundTag()));
+        tag.put("Catalyst", catalyst.save(new CompoundTag()));
     }
 
     /** The client draws the items on top of the altar. */

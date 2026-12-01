@@ -9,6 +9,7 @@ import com.arcanespirits.block.MysticPortalBlock;
 import com.arcanespirits.block.RitualAltarBlock;
 import com.arcanespirits.block.RitualAltarBlockEntity;
 import com.arcanespirits.entity.DarkSpiritEntity;
+import com.arcanespirits.entity.DemonEntity;
 import com.arcanespirits.entity.FairyEntity;
 import com.arcanespirits.entity.FireSpiritEntity;
 import com.arcanespirits.entity.FrostSpiritEntity;
@@ -20,11 +21,14 @@ import com.arcanespirits.entity.MysticMageEntity;
 import com.arcanespirits.entity.SpellBoltEntity;
 import com.arcanespirits.entity.SpellZoneEntity;
 import com.arcanespirits.entity.UnicornEntity;
+import com.arcanespirits.entity.WizardEntity;
 import com.arcanespirits.entity.WarlockEntity;
 import com.arcanespirits.item.ArmorTier;
 import com.arcanespirits.item.AwakeningScrollItem;
 import com.arcanespirits.item.BondCrystalItem;
+import com.arcanespirits.item.DemonScrollItem;
 import com.arcanespirits.item.EssenceItem;
+import com.arcanespirits.item.FireStaffItem;
 import com.arcanespirits.item.MagicArmorItem;
 import com.arcanespirits.item.MagicArmorMaterial;
 import com.arcanespirits.item.MysticCompassItem;
@@ -182,6 +186,10 @@ public final class ModRegistry {
             () -> new MysticCompassItem(new Item.Properties().durability(32).rarity(Rarity.EPIC)));
     public static final RegistryObject<Item> BOND_CRYSTAL = tabItem("bond_crystal",
             () -> new BondCrystalItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> DEMON_SCROLL = tabItem("demon_scroll",
+            () -> new DemonScrollItem(new Item.Properties().stacksTo(16).rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> FIRE_STAFF = tabItem("fire_staff",
+            () -> new FireStaffItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
     /** material -> slot type -> item, e.g. fire_mystic_helmet, dark_amethyst_boots. */
     private static final Map<MagicArmorMaterial, Map<ArmorItem.Type, RegistryObject<Item>>> ARMOR = new EnumMap<>(MagicArmorMaterial.class);
@@ -235,6 +243,12 @@ public final class ModRegistry {
     public static final RegistryObject<EntityType<UnicornEntity>> UNICORN = ENTITIES.register("unicorn",
             () -> EntityType.Builder.<UnicornEntity>of(UnicornEntity::new, MobCategory.CREATURE)
                     .sized(1.3964844F, 1.6F).clientTrackingRange(10).build("unicorn"));
+    public static final RegistryObject<EntityType<DemonEntity>> DEMON = ENTITIES.register("demon",
+            () -> EntityType.Builder.<DemonEntity>of(DemonEntity::new, MobCategory.MONSTER).fireImmune()
+                    .sized(0.9F, 2.9F).clientTrackingRange(16).build("demon"));
+    public static final RegistryObject<EntityType<WizardEntity>> WIZARD = ENTITIES.register("wizard",
+            () -> EntityType.Builder.<WizardEntity>of(WizardEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F).clientTrackingRange(10).build("wizard"));
     public static final RegistryObject<EntityType<MiniDragonEntity>> MINI_DRAGON = ENTITIES.register("mini_dragon",
             () -> EntityType.Builder.<MiniDragonEntity>of(MiniDragonEntity::new, MobCategory.CREATURE)
                     .sized(0.8F, 0.9F).clientTrackingRange(10).build("mini_dragon"));
@@ -261,6 +275,10 @@ public final class ModRegistry {
             () -> new ForgeSpawnEggItem(UNICORN, 0xF4F1FF, 0xF0C060, new Item.Properties()));
     public static final RegistryObject<Item> MINI_DRAGON_EGG = tabItem("mini_dragon_spawn_egg",
             () -> new ForgeSpawnEggItem(MINI_DRAGON, 0xC8410F, 0x6FD6FF, new Item.Properties()));
+    public static final RegistryObject<Item> DEMON_EGG = tabItem("demon_spawn_egg",
+            () -> new ForgeSpawnEggItem(DEMON, 0x2A0A08, 0xFF6A1A, new Item.Properties()));
+    public static final RegistryObject<Item> WIZARD_EGG = tabItem("wizard_spawn_egg",
+            () -> new ForgeSpawnEggItem(WIZARD, 0x3A2A7A, 0xF0F0F0, new Item.Properties()));
 
     public static final RegistryObject<MenuType<SpellBookMenu>> SPELL_BOOK_MENU = MENUS.register("spell_book",
             () -> IForgeMenuType.create(SpellBookMenu::new));

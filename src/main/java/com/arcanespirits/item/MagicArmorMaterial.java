@@ -11,7 +11,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 
 /**
  * Mystic armor sits between iron and diamond, amethyst armor matches diamond with a little more toughness.
- * Texture: textures/models/armor/{element}_{tier}_layer_1.png and _layer_2.png.
+ * Textures: textures/models/armor/{element}_{tier}_wizard.png (hat, robe, shoes) and _layer_2.png (trousers).
  */
 public enum MagicArmorMaterial implements ArmorMaterial {
     FIRE_MYSTIC(Element.FIRE, ArmorTier.MYSTIC),
@@ -32,6 +32,10 @@ public enum MagicArmorMaterial implements ArmorMaterial {
     public Element element() { return element; }
     public ArmorTier tier() { return tier; }
     public String id() { return element.id() + "_" + tier.id(); }
+
+    public String wizardTexture() {
+        return ArcaneSpirits.MODID + ":textures/models/armor/" + id() + "_wizard.png";
+    }
 
     public static MagicArmorMaterial of(Element element, ArmorTier tier) {
         for (MagicArmorMaterial material : values()) {

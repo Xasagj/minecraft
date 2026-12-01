@@ -3,6 +3,8 @@ package com.arcanespirits.gametest;
 import com.arcanespirits.ArcaneSpirits;
 import com.arcanespirits.block.RitualAltarBlockEntity;
 import com.arcanespirits.entity.AbstractMysticMob;
+import com.arcanespirits.entity.DemonEntity;
+import com.arcanespirits.entity.WizardEntity;
 import com.arcanespirits.entity.FairyEntity;
 import com.arcanespirits.entity.MiniDragonEntity;
 import com.arcanespirits.entity.SpellBoltEntity;
@@ -11,6 +13,7 @@ import com.arcanespirits.item.ArmorTier;
 import com.arcanespirits.item.MagicArmorItem;
 import com.arcanespirits.item.SpellBookItem;
 import com.arcanespirits.magic.ArmorBonus;
+import com.arcanespirits.magic.FireBeam;
 import com.arcanespirits.magic.Element;
 import com.arcanespirits.magic.MagicCapability;
 import com.arcanespirits.magic.PlayerMagic;
@@ -25,6 +28,9 @@ import com.arcanespirits.world.BondSummons;
 import com.arcanespirits.world.MagicTravel;
 import com.arcanespirits.world.ModDimensions;
 import com.arcanespirits.world.MysticPortal;
+import com.arcanespirits.world.WizardTower;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import com.mojang.authlib.GameProfile;
@@ -75,18 +81,18 @@ public class ModGameTests {
         MinecraftServer server = helper.getLevel().getServer();
         for (String recipe : new String[]{"spell_book", "mage_table", "chalk", "mystic_ingot_from_smelting",
                 "mystic_ingot_from_blasting", "fire_ingot", "frost_mystic_helmet", "dark_amethyst_boots_smithing",
-                "mystic_bricks", "awakening_scroll", "mystic_compass", "bond_crystal"}) {
+                "mystic_bricks", "awakening_scroll", "mystic_compass", "bond_crystal", "demon_scroll"}) {
             helper.assertTrue(server.getRecipeManager().byKey(ArcaneSpirits.id(recipe)).isPresent(), "recipe " + recipe);
         }
         for (String advancement : new String[]{"root", "first_cast", "element_master", "all_elements",
-                "mystic_ingot", "first_ritual", "amethyst_armor", "magic_portal", "magic_world", "tame_dragon", "mystic_compass"}) {
+                "mystic_ingot", "first_ritual", "amethyst_armor", "magic_portal", "magic_world", "tame_dragon", "mystic_compass", "summon_demon", "slay_demon", "wizard_trade"}) {
             helper.assertTrue(server.getAdvancements().getAdvancement(ArcaneSpirits.id(advancement)) != null,
                     "advancement " + advancement);
         }
         for (String table : new String[]{"entities/fire_spirit", "entities/frost_spirit", "entities/dark_spirit", "blocks/mage_table",
                 "blocks/mystic_ore", "blocks/deepslate_mystic_ore", "blocks/chalk_mark", "blocks/ritual_altar",
                 "entities/mystic_archer", "entities/mystic_mage", "entities/warlock", "entities/ghost",
-                "entities/fairy", "entities/unicorn", "chests/ruined_mystic_portal", "blocks/mystic_bricks"}) {
+                "entities/fairy", "entities/unicorn", "chests/ruined_mystic_portal", "blocks/mystic_bricks", "chests/wizard_tower"}) {
             helper.assertTrue(server.getLootData().getLootTable(ArcaneSpirits.id(table))
                     != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "loot table " + table);
         }
@@ -229,6 +235,11 @@ public class ModGameTests {
             if (item.getItem().is(ModRegistry.amethystIngot(Element.FIRE))) made += item.getItem().getCount();
         }
         helper.assertTrue(made == 2, "amethyst ingots made: " + made);
+        altar.takeAll();
+        // An empty altar must still send a non-empty update, or clients keep showing the old items.
+        helper.assertTrue(altar.getUpdateTag().contains("Ingot") && altar.getUpdateTag().contains("Catalyst"),
+                "empty altar sends an empty update");
+        altar.insert(new ItemStack(ModRegistry.elementIngot(Element.FIRE), 1));
 
         // Without one chalk mark the ritual must refuse.
         helper.setBlock(altarPos.offset(1, 0, 1), Blocks.AIR);
@@ -319,6 +330,17 @@ public class ModGameTests {
         helper.assertTrue(center != null && center.getY() > 80, "no island at the center: " + center);
         helper.assertTrue(MagicTravel.surface(magic, new BlockPos(400, 0, 0)) == null, "land outside the island");
 
+        // The wizard tower is built once, with its wizard and his trades.
+        BlockPos tower = WizardTower.ensureBuilt(magic);
+        helper.assertTrue(tower != null, "wizard tower not built");
+        helper.assertTrue(tower.equals(WizardTower.ensureBuilt(magic)), "second tower built");
+        var wizards = magic.getEntitiesOfClass(WizardEntity.class, new AABB(tower).inflate(16));
+        helper.assertTrue(wizards.size() == 1, "wizards in the tower: " + wizards.size());
+        helper.assertTrue(!wizards.get(0).getOffers().isEmpty(), "wizard has nothing to sell");
+        for (MerchantOffer offer : wizards.get(0).getOffers()) {
+            helper.assertTrue(offer.getBaseCostA().is(Items.AMETHYST_SHARD), "a trade not paid in amethyst");
+        }
+
         // The first arrival builds the island portal, the second one finds it (POI) instead of building another.
         var first = MysticPortal.islandPortalArrival(magic);
         var second = MysticPortal.islandPortalArrival(magic);
@@ -392,6 +414,68 @@ public class ModGameTests {
         BondSummons.summon(player, fairy.getUUID());
         helper.assertTrue(fairy.distanceTo(player) < 1.5, "fairy not called, distance " + fairy.distanceTo(player));
         fairy.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "demon", timeoutTicks = 200)
+    public static void pigSacrificeSummonsDemon(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "summoner");
+        BlockPos altar = new BlockPos(4, 2, 4);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                helper.setBlock(altar.offset(dx, -1, dz), Blocks.NETHER_BRICKS);
+                if (dx != 0 || dz != 0) helper.setBlock(altar.offset(dx, 0, dz), ModRegistry.CHALK_MARK.get());
+            }
+        }
+        helper.setBlock(altar, ModRegistry.RITUAL_ALTAR.get());
+        BlockPos absolute = helper.absolutePos(altar);
+        ItemStack scroll = new ItemStack(ModRegistry.DEMON_SCROLL.get(), 2);
+        helper.assertTrue(!Ritual.summonDemon(helper.getLevel(), absolute, player, scroll), "summoned without a sacrifice");
+        helper.assertTrue(scroll.getCount() == 2, "scroll spent on a failure");
+
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(6, 2, 4));
+        helper.assertTrue(Ritual.summonDemon(helper.getLevel(), absolute, player, scroll), "summoning failed");
+        helper.assertTrue(pig.isRemoved(), "the pig was not sacrificed");
+        helper.assertTrue(scroll.getCount() == 1, "scroll not spent");
+        var demons = helper.getLevel().getEntitiesOfClass(DemonEntity.class, new AABB(absolute).inflate(4));
+        helper.assertTrue(demons.size() == 1, "demons: " + demons.size());
+        DemonEntity demon = demons.get(0);
+        helper.assertTrue(demon.getMaxHealth() == 400.0F, "demon health " + demon.getMaxHealth());
+        helper.assertTrue(demon.getPose() == net.minecraft.world.entity.Pose.EMERGING, "demon does not rise from the altar");
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(demon.isAlive(), "demon died while rising");
+            demon.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Own batch: the crater is wider than the test area and must not break neighbouring tests. */
+    @GameTest(template = "floor", batch = "demon_blast")
+    public static void demonExplosionLeavesStaff(GameTestHelper helper) {
+        DemonEntity demon = helper.spawnWithNoFreeWill(ModRegistry.DEMON.get(), new BlockPos(4, 1, 4));
+        demon.detonate(helper.getLevel());
+        boolean staff = false;
+        for (ItemEntity item : helper.getLevel().getEntitiesOfClass(ItemEntity.class, demon.getBoundingBox().inflate(4))) {
+            if (item.getItem().is(ModRegistry.FIRE_STAFF.get())) staff = true;
+        }
+        helper.assertTrue(staff, "no staff after the explosion");
+        // The crater: the test floor under the demon is gone.
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(4, 0, 4));
+        demon.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "staff")
+    public static void fireBeamBurnsTarget(GameTestHelper helper) {
+        ServerPlayer player = player(helper, "beam");
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(4, 1, 6));
+        Vec3 from = helper.absoluteVec(new Vec3(4.5, 1.4, 1.5));
+        Vec3 to = pig.position().add(0, 0.4, 0);
+        FireBeam.fire(helper.getLevel(), player, from, to.subtract(from), 16.0, 9.0F, true);
+        helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "pig not hit by the beam");
+        helper.assertTrue(pig.isOnFire(), "pig not burning");
+        helper.assertTrue(new ItemStack(ModRegistry.FIRE_STAFF.get()).getMaxDamage() == 0, "the staff must never break");
+        pig.discard();
         helper.succeed();
     }
 }

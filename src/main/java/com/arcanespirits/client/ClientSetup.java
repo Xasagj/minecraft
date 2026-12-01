@@ -53,6 +53,8 @@ public final class ClientSetup {
         event.registerLayerDefinition(SpiritModel.LAYER, SpiritModel::createLayer);
         event.registerLayerDefinition(MysticHumanoidModel.LAYER, MysticHumanoidModel::createLayer);
         event.registerLayerDefinition(MagicBatModel.LAYER, MagicBatModel::createLayer);
+        event.registerLayerDefinition(WizardArmorModel.LAYER, WizardArmorModel::createLayer);
+        event.registerLayerDefinition(DemonRenderer.EXTRAS, DemonRenderer::createExtrasLayer);
         event.registerLayerDefinition(MiniDragonModel.LAYER, MiniDragonModel::createLayer);
         event.registerLayerDefinition(PetRenderers.Unicorn.LAYER, PetRenderers.Unicorn::createLayer);
     }
@@ -80,6 +82,8 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModRegistry.MAGIC_BAT.get(), PetRenderers.Bat::new);
         event.registerEntityRenderer(ModRegistry.UNICORN.get(), PetRenderers.Unicorn::new);
         event.registerEntityRenderer(ModRegistry.MINI_DRAGON.get(), PetRenderers.Dragon::new);
+        event.registerEntityRenderer(ModRegistry.DEMON.get(), DemonRenderer::new);
+        event.registerEntityRenderer(ModRegistry.WIZARD.get(), WizardRenderer::new);
     }
 
     private ClientSetup() {}

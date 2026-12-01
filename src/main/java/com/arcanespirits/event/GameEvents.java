@@ -18,6 +18,7 @@ import com.arcanespirits.world.BondData;
 import com.arcanespirits.world.BondSummons;
 import com.arcanespirits.world.MagicTravel;
 import com.arcanespirits.world.ModDimensions;
+import com.arcanespirits.world.WizardTower;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.ChatFormatting;
@@ -104,7 +105,13 @@ public final class GameEvents {
     public static void respawn(PlayerEvent.PlayerRespawnEvent event) { sync(event.getEntity()); }
 
     @SubscribeEvent
-    public static void changeDimension(PlayerEvent.PlayerChangedDimensionEvent event) { sync(event.getEntity()); }
+    public static void changeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        sync(event.getEntity());
+        // The wizard tower is built the first time anyone reaches the island.
+        if (event.getTo() == ModDimensions.MAGIC_WORLD && event.getEntity() instanceof ServerPlayer player) {
+            WizardTower.ensureBuilt(player.serverLevel());
+        }
+    }
 
     private static void sync(Player player) {
         if (player instanceof ServerPlayer serverPlayer) {
@@ -389,7 +396,16 @@ public final class GameEvents {
                 }))
                 // Same as the mystic compass: to the island, or back home.
                 .then(Commands.literal("island").executes(context ->
-                        MagicTravel.compassTravel(context.getSource().getPlayerOrException()) ? 1 : 0)));
+                        MagicTravel.compassTravel(context.getSource().getPlayerOrException()) ? 1 : 0))
+                .then(Commands.literal("tower").executes(context -> {
+                    var server = context.getSource().getServer();
+                    var magic = server.getLevel(ModDimensions.MAGIC_WORLD);
+                    var pos = magic == null ? null : WizardTower.ensureBuilt(magic);
+                    if (pos == null) return 0;
+                    context.getSource().sendSuccess(() -> Component.translatable("message.arcanespirits.tower_at",
+                            pos.getX(), pos.getY(), pos.getZ()), false);
+                    return 1;
+                })));
     }
 
     private GameEvents() {}
