@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "water=false": {
+      "model": "arcanespirits:block/arcane_ice"
+    },
+    "water=true": {
+      "model": "arcanespirits:block/arcane_ice"
+    }
+  }
+}

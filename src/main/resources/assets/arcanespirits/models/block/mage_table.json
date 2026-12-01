@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "arcanespirits:block/mage_table_top",
+    "side": "arcanespirits:block/mage_table_side",
+    "bottom": "arcanespirits:block/mage_table_bottom"
+  }
+}

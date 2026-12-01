@@ -1,0 +1,33 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
+}
+
+group = 'com.arcanespirits'
+version = mod_version
+base { archivesName = "arcanespirits-forge-${minecraft_version}" }
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(17) } }
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    runs {
+        client { workingDirectory project.file('run'); mods { arcanespirits { source sourceSets.main } } }
+        server { workingDirectory project.file('run'); args '--nogui'; mods { arcanespirits { source sourceSets.main } } }
+    }
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+processResources {
+    inputs.property 'mod_version', mod_version
+    filesMatching('META-INF/mods.toml') { expand 'mod_version': mod_version }
+}
+
+tasks.named('jar', Jar).configure { finalizedBy 'reobfJar' }

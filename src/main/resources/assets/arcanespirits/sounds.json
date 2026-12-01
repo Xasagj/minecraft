@@ -1,0 +1,20 @@
+{
+  "cast_fire": {
+    "subtitle": "subtitles.arcanespirits.cast_fire",
+    "sounds": [
+      "arcanespirits:cast_fire"
+    ]
+  },
+  "cast_frost": {
+    "subtitle": "subtitles.arcanespirits.cast_frost",
+    "sounds": [
+      "arcanespirits:cast_frost"
+    ]
+  },
+  "cast_dark": {
+    "subtitle": "subtitles.arcanespirits.cast_dark",
+    "sounds": [
+      "arcanespirits:cast_dark"
+    ]
+  }
+}

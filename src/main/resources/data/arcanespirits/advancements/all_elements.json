@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "arcanespirits:dark_essence"
+    },
+    "title": {
+      "translate": "advancements.arcanespirits.all_elements.title"
+    },
+    "description": {
+      "translate": "advancements.arcanespirits.all_elements.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "arcanespirits:element_master"
+}

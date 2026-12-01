@@ -1,0 +1,238 @@
+package com.arcanespirits.event;
+
+import com.arcanespirits.ArcaneSpirits;
+import com.arcanespirits.ModConfigs;
+import com.arcanespirits.entity.AbstractSpiritEntity;
+import com.arcanespirits.item.SpellBookItem;
+import com.arcanespirits.magic.Element;
+import com.arcanespirits.magic.MagicCapability;
+import com.arcanespirits.magic.ModAdvancements;
+import com.arcanespirits.magic.PlayerMagic;
+import com.arcanespirits.magic.SpellCasting;
+import com.arcanespirits.network.Network;
+import com.arcanespirits.registry.ModRegistry;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerXpEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Mod.EventBusSubscriber(modid = ArcaneSpirits.MODID)
+public final class GameEvents {
+    @SubscribeEvent
+    public static void attach(AttachCapabilitiesEvent<Entity> event) {
+        if (event.getObject() instanceof Player) {
+            event.addCapability(ArcaneSpirits.id("magic"), new MagicCapability.Provider());
+        }
+    }
+
+    @SubscribeEvent
+    public static void clone(PlayerEvent.Clone event) {
+        Player original = event.getOriginal();
+        original.reviveCaps();
+        PlayerMagic from = MagicCapability.get(original);
+        PlayerMagic to = MagicCapability.get(event.getEntity());
+        if (from != null && to != null) to.copyFrom(from, event.isWasDeath());
+        original.invalidateCaps();
+    }
+
+    @SubscribeEvent
+    public static void login(PlayerEvent.PlayerLoggedInEvent event) { sync(event.getEntity()); }
+
+    @SubscribeEvent
+    public static void respawn(PlayerEvent.PlayerRespawnEvent event) { sync(event.getEntity()); }
+
+    @SubscribeEvent
+    public static void changeDimension(PlayerEvent.PlayerChangedDimensionEvent event) { sync(event.getEntity()); }
+
+    private static void sync(Player player) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            PlayerMagic magic = MagicCapability.get(player);
+            if (magic != null) Network.sync(serverPlayer, magic);
+        }
+    }
+
+    @SubscribeEvent
+    public static void playerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || !player.isAlive()) return;
+        PlayerMagic magic = MagicCapability.get(player);
+        if (magic == null) return;
+        long now = player.level().getGameTime();
+
+        if (magic.shield() != null) {
+            boolean broken = player.getAbsorptionAmount() <= magic.shieldBaseline() + 0.001F;
+            if (broken || now >= magic.shieldEnd()) {
+                SpellCasting.removeShield(player, magic);
+            } else if (player.tickCount % 5 == 0) {
+                player.serverLevel().sendParticles(magic.shield().particle(), player.getX(), player.getY() + 1.0,
+                        player.getZ(), 2, 0.5, 0.7, 0.5, 0.0);
+            }
+        }
+
+        if (player.tickCount % 20 == 0) {
+            int regen = magic.inCombat(now) ? ModConfigs.REGEN_IN_COMBAT.get() : ModConfigs.REGEN_OUT_OF_COMBAT.get();
+            magic.setMana(magic.mana() + (float) (regen * ModConfigs.MANA_REGEN_MULTIPLIER.get()));
+            Network.sync(player, magic);
+        }
+    }
+
+    /** Element progress: every picked up orb counts while the book is held. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void pickupXp(PlayerXpEvent.PickupXp event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!(player.getMainHandItem().getItem() instanceof SpellBookItem)
+                && !(player.getOffhandItem().getItem() instanceof SpellBookItem)) return;
+        PlayerMagic magic = MagicCapability.get(player);
+        if (magic == null) return;
+        Element element = magic.active();
+        if (magic.addOrb()) {
+            player.sendSystemMessage(Component.translatable("message.arcanespirits.level_up",
+                    element.displayName(), magic.level(element)).withStyle(ChatFormatting.GREEN));
+            player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1.3F);
+            ModAdvancements.checkLevels(player, magic);
+        }
+        Network.sync(player, magic);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void hurt(LivingHurtEvent event) {
+        LivingEntity victim = event.getEntity();
+        if (victim.level().isClientSide || event.getAmount() <= 0) return;
+        long now = victim.level().getGameTime();
+        Entity attacker = event.getSource().getEntity();
+
+        if (attacker instanceof ServerPlayer player && player != victim) {
+            PlayerMagic magic = MagicCapability.get(player);
+            if (magic != null) magic.markCombat(now);
+        }
+        if (!(victim instanceof ServerPlayer player)) return;
+        PlayerMagic magic = MagicCapability.get(player);
+        if (magic == null) return;
+        if (attacker != null) magic.markCombat(now);
+
+        Element shield = magic.shield();
+        if (shield == null || player.getAbsorptionAmount() <= magic.shieldBaseline()) return;
+        if (!(attacker instanceof LivingEntity living) || living == player) return;
+        boolean empowered = magic.shieldLevel() >= 5 && ModConfigs.EMPOWERED_SPELLS.get();
+        if (shield == Element.FIRE && event.getSource().getDirectEntity() == living) {
+            living.setSecondsOnFire(empowered ? 6 : 4);
+        } else if (shield == Element.DARK) {
+            player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 60, 0, false, false, true));
+        }
+    }
+
+    @SubscribeEvent
+    public static void knockBack(LivingKnockBackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            PlayerMagic magic = MagicCapability.get(player);
+            if (magic != null && magic.shield() == Element.FROST
+                    && player.getAbsorptionAmount() > magic.shieldBaseline()) {
+                event.setCanceled(true);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void drops(LivingDropsEvent event) {
+        LivingEntity mob = event.getEntity();
+        if (mob.level().isClientSide) return;
+        if (mob instanceof AbstractSpiritEntity spirit) {
+            scaleEssence(event, ModRegistry.essence(spirit.element()));
+            return;
+        }
+        Element bonus = mob.getType() == EntityType.BLAZE ? Element.FIRE
+                : mob.getType() == EntityType.STRAY ? Element.FROST
+                : mob.getType() == EntityType.WITHER_SKELETON ? Element.DARK : null;
+        if (bonus == null || !(event.getSource().getEntity() instanceof Player)) return;
+        double chance = ModConfigs.BONUS_ESSENCE_CHANCE.get() * ModConfigs.DROP_MULTIPLIER.get();
+        if (mob.getRandom().nextDouble() < chance) {
+            event.getDrops().add(drop(mob, new ItemStack(ModRegistry.essence(bonus))));
+        }
+    }
+
+    /** Applies the config drop multiplier on top of the loot table result. */
+    private static void scaleEssence(LivingDropsEvent event, Item essence) {
+        double multiplier = ModConfigs.DROP_MULTIPLIER.get();
+        if (multiplier == 1.0) return;
+        int total = 0;
+        List<ItemEntity> old = new ArrayList<>();
+        for (ItemEntity entity : event.getDrops()) {
+            if (entity.getItem().is(essence)) {
+                total += entity.getItem().getCount();
+                old.add(entity);
+            }
+        }
+        event.getDrops().removeAll(old);
+        double scaled = total * multiplier;
+        int count = (int) scaled;
+        if (event.getEntity().getRandom().nextDouble() < scaled - count) count++;
+        while (count > 0) {
+            int size = Math.min(64, count);
+            event.getDrops().add(drop(event.getEntity(), new ItemStack(essence, size)));
+            count -= size;
+        }
+    }
+
+    private static ItemEntity drop(LivingEntity mob, ItemStack stack) {
+        return new ItemEntity(mob.level(), mob.getX(), mob.getY(), mob.getZ(), stack);
+    }
+
+    /** Operator commands: /arcanespirits level <element> <1-10>, /arcanespirits mana */
+    @SubscribeEvent
+    public static void commands(RegisterCommandsEvent event) {
+        LiteralArgumentBuilder<CommandSourceStack> level = Commands.literal("level");
+        for (Element element : Element.values()) {
+            level.then(Commands.literal(element.id())
+                    .then(Commands.argument("value", IntegerArgumentType.integer(1, PlayerMagic.MAX_LEVEL))
+                            .executes(context -> {
+                                ServerPlayer player = context.getSource().getPlayerOrException();
+                                PlayerMagic magic = MagicCapability.get(player);
+                                if (magic == null) return 0;
+                                magic.setLevel(element, IntegerArgumentType.getInteger(context, "value"));
+                                ModAdvancements.checkLevels(player, magic);
+                                Network.sync(player, magic);
+                                return 1;
+                            })));
+        }
+        event.getDispatcher().register(Commands.literal("arcanespirits")
+                .requires(source -> source.hasPermission(2))
+                .then(level)
+                .then(Commands.literal("mana").executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    PlayerMagic magic = MagicCapability.get(player);
+                    if (magic == null) return 0;
+                    magic.setMana(magic.maxMana());
+                    Network.sync(player, magic);
+                    return 1;
+                })));
+    }
+
+    private GameEvents() {}
+}

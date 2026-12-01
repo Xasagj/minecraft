@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "arcanespirits:frost_essence"
+    },
+    "title": {
+      "translate": "advancements.arcanespirits.element_master.title"
+    },
+    "description": {
+      "translate": "advancements.arcanespirits.element_master.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "arcanespirits:first_cast"
+}

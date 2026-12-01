@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="arcanespirits"
+version="${mod_version}"
+displayName="ArcaneSpirits"
+authors="Xasagj"
+description='''Fire, Frost and Dark magic: mana, spell books, scrolls and elemental spirits.'''
+
+[[dependencies.arcanespirits]]
+modId="forge"
+mandatory=true
+versionRange="[47.3.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.arcanespirits]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"

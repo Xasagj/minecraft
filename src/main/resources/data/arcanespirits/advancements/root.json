@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "arcanespirits:spell_book"
+    },
+    "title": {
+      "translate": "advancements.arcanespirits.root.title"
+    },
+    "description": {
+      "translate": "advancements.arcanespirits.root.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "minecraft:textures/block/amethyst_block.png"
+  },
+  "criteria": {
+    "book": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "arcanespirits:spell_book"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

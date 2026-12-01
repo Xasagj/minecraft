@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FIT",
+    "BEB"
+  ],
+  "key": {
+    "F": {
+      "item": "arcanespirits:fire_essence"
+    },
+    "I": {
+      "item": "arcanespirits:frost_essence"
+    },
+    "T": {
+      "item": "arcanespirits:dark_essence"
+    },
+    "B": {
+      "item": "minecraft:bookshelf"
+    },
+    "E": {
+      "item": "minecraft:enchanting_table"
+    }
+  },
+  "result": {
+    "item": "arcanespirits:mage_table"
+  }
+}
