@@ -4,16 +4,23 @@ import com.arcanespirits.ModConfigs;
 import com.arcanespirits.magic.Element;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Consumer;
 
-/** Bonuses are applied in ArmorBonus and GameEvents; the item only describes them. */
+/**
+ * Wizard clothes: hat, robe, trousers and shoes. Bonuses are applied in ArmorBonus and GameEvents.
+ * Hat, robe and shoes are drawn with the wizard model (client only), the trousers with the normal inner armor model.
+ */
 public class MagicArmorItem extends ArmorItem {
     private final Element element;
     private final ArmorTier tier;
@@ -30,6 +37,18 @@ public class MagicArmorItem extends ArmorItem {
     /** Forge hook: frost boots walk on powder snow like leather boots. */
     public boolean canWalkOnPowderedSnow(ItemStack stack, LivingEntity wearer) {
         return element == Element.FROST && getType() == Type.BOOTS;
+    }
+
+    /** Hat, robe and shoes share one texture made for the wizard model; trousers use {material}_layer_2. */
+    @Override
+    public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type) {
+        if (slot == EquipmentSlot.LEGS) return null;
+        return ((MagicArmorMaterial) getMaterial()).wizardTexture();
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(com.arcanespirits.client.WizardArmorClient.INSTANCE);
     }
 
     @Override

@@ -13,7 +13,7 @@ public final class ModConfigs {
             ALTAR_DUNGEON_CHANCE, ALTAR_VILLAGE_CHANCE, MOB_ARMOR_DROP_CHANCE;
     public static final ForgeConfigSpec.IntValue BASE_MANA, MAX_MANA, REGEN_IN_COMBAT, REGEN_OUT_OF_COMBAT,
             ORBS_PER_PROGRESS, PROGRESS_PER_LEVEL, TELEPORT_CRAFT_LEVEL;
-    public static final ForgeConfigSpec.BooleanValue EMPOWERED_SPELLS;
+    public static final ForgeConfigSpec.BooleanValue EMPOWERED_SPELLS, DEMON_CRATER;
     public static final Map<Spell, ForgeConfigSpec.IntValue> COSTS = new EnumMap<>(Spell.class);
     public static final Map<Spell, ForgeConfigSpec.IntValue> COOLDOWNS = new EnumMap<>(Spell.class);
 
@@ -54,6 +54,10 @@ public final class ModConfigs {
                 .defineInRange("altarDungeonChance", 0.3, 0.0, 1.0);
         ALTAR_VILLAGE_CHANCE = b.comment("Chance to find a Ritual Altar in a village house or temple chest")
                 .defineInRange("altarVillageChance", 0.12, 0.0, 1.0);
+        b.pop();
+        b.push("bosses");
+        DEMON_CRATER = b.comment("The demon's death explosion digs a crater 15 blocks across (chests and unbreakable blocks survive)")
+                .define("demonCrater", true);
         b.pop();
         b.push("spells");
         for (Spell s : Spell.values()) {

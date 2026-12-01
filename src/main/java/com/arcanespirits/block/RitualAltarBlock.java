@@ -1,5 +1,6 @@
 package com.arcanespirits.block;
 
+import com.arcanespirits.item.DemonScrollItem;
 import com.arcanespirits.item.UpgradeScrollItem;
 import com.arcanespirits.magic.Ritual;
 import net.minecraft.ChatFormatting;
@@ -63,9 +64,10 @@ public class RitualAltarBlock extends BaseEntityBlock {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
                                  InteractionHand hand, BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
-        if (held.getItem() instanceof UpgradeScrollItem) {
+        if (held.getItem() instanceof UpgradeScrollItem || held.getItem() instanceof DemonScrollItem) {
             if (level instanceof ServerLevel server && player instanceof ServerPlayer serverPlayer) {
-                Ritual.perform(server, pos, serverPlayer, held);
+                if (held.getItem() instanceof DemonScrollItem) Ritual.summonDemon(server, pos, serverPlayer, held);
+                else Ritual.perform(server, pos, serverPlayer, held);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

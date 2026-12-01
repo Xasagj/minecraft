@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "arcanespirits:upgrade_scroll"
+    },
+    {
+      "item": "minecraft:blaze_rod"
+    },
+    {
+      "item": "minecraft:ghast_tear"
+    },
+    {
+      "item": "arcanespirits:fire_essence"
+    },
+    {
+      "item": "arcanespirits:fire_amethyst_ingot"
+    }
+  ],
+  "result": {
+    "item": "arcanespirits:demon_scroll"
+  }
+}

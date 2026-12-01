@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "title": {
+      "translate": "advancements.arcanespirits.wizard_trade.title"
+    },
+    "description": {
+      "translate": "advancements.arcanespirits.wizard_trade.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "traded": {
+      "trigger": "minecraft:villager_trade",
+      "conditions": {
+        "villager": {
+          "type": "arcanespirits:wizard"
+        }
+      }
+    }
+  },
+  "parent": "arcanespirits:magic_world"
+}

@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "arcanespirits:demon_scroll"
+    },
+    "title": {
+      "translate": "advancements.arcanespirits.summon_demon.title"
+    },
+    "description": {
+      "translate": "advancements.arcanespirits.summon_demon.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "arcanespirits:first_ritual"
+}

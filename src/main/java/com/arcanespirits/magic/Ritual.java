@@ -1,6 +1,7 @@
 package com.arcanespirits.magic;
 
 import com.arcanespirits.block.RitualAltarBlockEntity;
+import com.arcanespirits.entity.DemonEntity;
 import com.arcanespirits.registry.ModRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -12,12 +13,16 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,20 +56,25 @@ public final class Ritual {
         return stack.is(Items.AMETHYST_SHARD);
     }
 
-    /** What is missing around the altar; empty when the structure is complete. */
+    /** What is missing around the altar for the upgrade ritual; empty when the structure is complete. */
     public static List<Component> checkStructure(Level level, BlockPos altar) {
+        return checkStructure(level, altar, Blocks.AMETHYST_BLOCK, "message.arcanespirits.ritual.platform");
+    }
+
+    /** Same square of chalk around the altar, standing on a 3x3 platform of the given block. */
+    public static List<Component> checkStructure(Level level, BlockPos altar, Block platformBlock, String platformMessage) {
         List<Component> problems = new ArrayList<>();
         boolean platform = true;
         boolean chalk = true;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                if (!level.getBlockState(altar.offset(dx, -1, dz)).is(Blocks.AMETHYST_BLOCK)) platform = false;
+                if (!level.getBlockState(altar.offset(dx, -1, dz)).is(platformBlock)) platform = false;
                 if ((dx != 0 || dz != 0) && !level.getBlockState(altar.offset(dx, 0, dz)).is(ModRegistry.CHALK_MARK.get())) {
                     chalk = false;
                 }
             }
         }
-        if (!platform) problems.add(Component.translatable("message.arcanespirits.ritual.platform"));
+        if (!platform) problems.add(Component.translatable(platformMessage));
         if (!chalk) problems.add(Component.translatable("message.arcanespirits.ritual.chalk"));
         return problems;
     }
@@ -116,6 +126,47 @@ public final class Ritual {
         player.displayClientMessage(Component.translatable("message.arcanespirits.ritual.success",
                 sample.getHoverName(), count).withStyle(ChatFormatting.LIGHT_PURPLE), true);
         ModAdvancements.grant(player, "first_ritual");
+        return true;
+    }
+
+    /**
+     * The summoning: altar on 3x3 nether bricks inside the chalk square, a pig within 4 blocks of the altar.
+     * The pig is sacrificed and the demon rises from the altar.
+     */
+    public static boolean summonDemon(ServerLevel level, BlockPos altarPos, ServerPlayer player, ItemStack scroll) {
+        if (!level.getBlockState(altarPos).is(ModRegistry.RITUAL_ALTAR.get())) {
+            return fail(player, Component.translatable("message.arcanespirits.ritual.no_altar"));
+        }
+        List<Component> problems = checkStructure(level, altarPos, Blocks.NETHER_BRICKS, "message.arcanespirits.demon.platform");
+        Pig pig = level.getEntitiesOfClass(Pig.class, new AABB(altarPos).inflate(4.0, 2.0, 4.0), Pig::isAlive).stream()
+                .findFirst().orElse(null);
+        if (pig == null) problems.add(Component.translatable("message.arcanespirits.demon.no_pig"));
+        if (!problems.isEmpty()) return fail(player, problems.get(0));
+
+        // The sacrifice.
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+        if (bolt != null) {
+            bolt.moveTo(pig.position());
+            bolt.setVisualOnly(true);
+            level.addFreshEntity(bolt);
+        }
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, pig.getX(), pig.getY() + 0.5, pig.getZ(), 40, 0.4, 0.4, 0.4, 0.05);
+        level.playSound(null, pig.blockPosition(), SoundEvents.PIG_DEATH, SoundSource.HOSTILE, 1.0F, 0.6F);
+        pig.discard();
+        if (!player.getAbilities().instabuild) scroll.shrink(1);
+
+        DemonEntity demon = ModRegistry.DEMON.get().create(level);
+        if (demon == null) return false;
+        demon.moveTo(altarPos.getX() + 0.5, altarPos.getY() + 1.0, altarPos.getZ() + 0.5, player.getYRot() + 180.0F, 0.0F);
+        demon.finalizeSpawn(level, level.getCurrentDifficultyAt(altarPos), MobSpawnType.TRIGGERED, null, null);
+        demon.setPersistenceRequired();
+        level.addFreshEntity(demon);
+        level.sendParticles(ParticleTypes.LAVA, altarPos.getX() + 0.5, altarPos.getY() + 1.0, altarPos.getZ() + 0.5, 60, 1.5, 0.5, 1.5, 0.0);
+        for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(demon) < 64 * 64)) {
+            nearby.displayClientMessage(Component.translatable("message.arcanespirits.demon.summoned")
+                    .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD), true);
+        }
+        ModAdvancements.grant(player, "summon_demon");
         return true;
     }
 
