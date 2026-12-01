@@ -16,22 +16,31 @@ import net.minecraft.world.phys.Vec3;
  * Stops at the first solid block, hits every creature on its way, sets them on fire. Never changes blocks.
  */
 public final class FireBeam {
-    /** Fires one beam pulse. Returns where the beam ends. */
-    public static Vec3 fire(ServerLevel level, LivingEntity shooter, Vec3 from, Vec3 direction, double range,
+    /** Where the beam ended and how many creatures it hurt. */
+    public record Result(Vec3 end, int hits, int candidates) {}
+
+    /** Fires one beam pulse. */
+    public static Result fire(ServerLevel level, LivingEntity shooter, Vec3 from, Vec3 direction, double range,
                             float damage, boolean hurt) {
         Vec3 dir = direction.normalize();
         Vec3 to = from.add(dir.scale(range));
         BlockHitResult wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, shooter));
         if (wall.getType() != HitResult.Type.MISS) to = wall.getLocation();
 
+        int hits = 0;
+        int candidates = 0;
         if (hurt) {
             final Vec3 end = to;
             float amount = (float) (damage * ModConfigs.DAMAGE_MULTIPLIER.get());
             for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(1.0),
                     e -> e != shooter && e.isAlive() && !e.isSpectator() && !e.isAlliedTo(shooter))) {
                 if (victim instanceof Player target && shooter instanceof Player attacker && !attacker.canHarmPlayer(target)) continue;
+                candidates++;
                 if (victim.getBoundingBox().inflate(0.3).clip(from, end).isEmpty()) continue;
-                if (victim.hurt(shooter.damageSources().indirectMagic(shooter, shooter), amount)) victim.setSecondsOnFire(5);
+                if (victim.hurt(shooter.damageSources().indirectMagic(shooter, shooter), amount)) {
+                    victim.setSecondsOnFire(5);
+                    hits++;
+                }
             }
         }
 
@@ -43,7 +52,7 @@ public final class FireBeam {
         }
         level.sendParticles(ParticleTypes.LAVA, to.x, to.y, to.z, 1, 0.1, 0.1, 0.1, 0.0);
         level.sendParticles(ParticleTypes.SMOKE, to.x, to.y, to.z, 3, 0.15, 0.15, 0.15, 0.02);
-        return to;
+        return new Result(to, hits, candidates);
     }
 
     private FireBeam() {}

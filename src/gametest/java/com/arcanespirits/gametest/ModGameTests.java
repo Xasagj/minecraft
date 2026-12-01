@@ -471,8 +471,10 @@ public class ModGameTests {
         Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(4, 1, 6));
         Vec3 from = helper.absoluteVec(new Vec3(4.5, 1.4, 1.5));
         Vec3 to = pig.position().add(0, 0.4, 0);
-        FireBeam.fire(helper.getLevel(), player, from, to.subtract(from), 16.0, 9.0F, true);
-        helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "pig not hit by the beam");
+        FireBeam.Result beam = FireBeam.fire(helper.getLevel(), player, from, to.subtract(from), 16.0, 9.0F, true);
+        helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "pig not hit by the beam: from " + from + " to " + beam.end()
+                + ", pig at " + pig.position() + ", candidates " + beam.candidates() + ", hits " + beam.hits()
+                + ", health " + pig.getHealth() + ", invulnerable " + pig.isInvulnerable());
         helper.assertTrue(pig.isOnFire(), "pig not burning");
         helper.assertTrue(new ItemStack(ModRegistry.FIRE_STAFF.get()).getMaxDamage() == 0, "the staff must never break");
         pig.discard();
