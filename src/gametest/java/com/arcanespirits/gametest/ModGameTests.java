@@ -468,13 +468,14 @@ public class ModGameTests {
     @GameTest(template = "floor", batch = "staff")
     public static void fireBeamBurnsTarget(GameTestHelper helper) {
         ServerPlayer player = player(helper, "beam");
-        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(4, 1, 6));
-        Vec3 from = helper.absoluteVec(new Vec3(4.5, 1.4, 1.5));
+        // Start inside the test area: its edge holds the test framework's own blocks.
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(4, 1, 7));
+        Vec3 from = helper.absoluteVec(new Vec3(4.5, 1.4, 3.5));
         Vec3 to = pig.position().add(0, 0.4, 0);
         FireBeam.Result beam = FireBeam.fire(helper.getLevel(), player, from, to.subtract(from), 16.0, 9.0F, true);
         helper.assertTrue(pig.getHealth() < pig.getMaxHealth(), "pig not hit by the beam: from " + from + " to " + beam.end()
                 + ", pig at " + pig.position() + ", candidates " + beam.candidates() + ", hits " + beam.hits()
-                + ", health " + pig.getHealth() + ", invulnerable " + pig.isInvulnerable());
+                + ", stopped by " + helper.getLevel().getBlockState(BlockPos.containing(beam.end())));
         helper.assertTrue(pig.isOnFire(), "pig not burning");
         helper.assertTrue(new ItemStack(ModRegistry.FIRE_STAFF.get()).getMaxDamage() == 0, "the staff must never break");
         pig.discard();
