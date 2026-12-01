@@ -363,7 +363,8 @@ public class ModGameTests {
         dragon.setBaby(true);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModRegistry.FIRE_ESSENCE.get(), 64));
         for (int i = 0; i < 64 && !dragon.isTame(); i++) dragon.mobInteract(player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(dragon.isTame() && dragon.isOwnedBy(player), "dragon not tamed");
+        helper.assertTrue(dragon.isTame(), "dragon not tamed");
+        helper.assertTrue(player.getUUID().equals(dragon.getOwnerUUID()), "dragon tamed by someone else");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COOKED_BEEF, 4));
         helper.assertTrue(dragon.isMeat(player.getMainHandItem()), "beef is not meat");

@@ -3,6 +3,7 @@ package com.arcanespirits.world;
 import com.arcanespirits.registry.ModRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -76,7 +77,7 @@ public final class MagicTravel {
         }
         if (dest == null || ModDimensions.isMagicWorld(dest)) {
             dest = player.server.overworld();
-            pos = Vec3.atBottomCenterOf(dest.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, dest.getSharedSpawnPos()));
+            pos = Vec3.atBottomCenterOf(topOf(dest, dest.getSharedSpawnPos()));
         }
         teleport(player, dest, pos);
     }
@@ -126,10 +127,16 @@ public final class MagicTravel {
         return platform;
     }
 
+    /** Heightmap top of a column, loading (and generating) its chunk first: unloaded chunks report the world bottom. */
+    public static BlockPos topOf(Level level, BlockPos column) {
+        level.getChunk(SectionPos.blockToSectionCoord(column.getX()), SectionPos.blockToSectionCoord(column.getZ()));
+        return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+    }
+
     /** The first free block above solid, dry ground in this column, or null over the void or water. */
     @Nullable
     public static BlockPos surface(Level level, BlockPos column) {
-        BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+        BlockPos top = topOf(level, column);
         if (top.getY() <= level.getMinBuildHeight() + 4) return null;
         if (!level.getBlockState(top.below()).getFluidState().isEmpty()) return null;
         return top;

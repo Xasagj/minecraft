@@ -71,7 +71,7 @@ public abstract class FlyingPetEntity extends TamableAnimal {
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
-        if (isTame() && isOwnedBy(player)) {
+        if (isTame() && isOwner(player)) {
             if (isTreat(stack) && getHealth() < getMaxHealth()) {
                 if (!player.getAbilities().instabuild) stack.shrink(1);
                 heal(4.0F);
@@ -93,6 +93,11 @@ public abstract class FlyingPetEntity extends TamableAnimal {
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) { return null; }
+
+    /** Owner check by UUID, so it also works when the owner is not loaded in this level. */
+    protected boolean isOwner(Player player) {
+        return player.getUUID().equals(getOwnerUUID());
+    }
 
     @Override
     public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }

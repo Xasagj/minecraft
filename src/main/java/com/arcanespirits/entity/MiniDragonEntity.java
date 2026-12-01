@@ -136,7 +136,7 @@ public class MiniDragonEntity extends TamableAnimal implements RangedAttackMob {
             }
             return super.mobInteract(player, hand);
         }
-        if (!isOwnedBy(player)) return super.mobInteract(player, hand);
+        if (!isOwner(player)) return super.mobInteract(player, hand);
 
         if (isMeat(stack)) {
             FoodProperties food = stack.getFoodProperties(this);
@@ -210,6 +210,11 @@ public class MiniDragonEntity extends TamableAnimal implements RangedAttackMob {
             Vec3 look = getLookAngle().scale(0.4 * getScale());
             level().addParticle(element().particle(), getX() + look.x, getEyeY(), getZ() + look.z, 0, 0.02, 0);
         }
+    }
+
+    /** Owner check by UUID, so it also works when the owner is not loaded in this level. */
+    protected boolean isOwner(Player player) {
+        return player.getUUID().equals(getOwnerUUID());
     }
 
     @Override
