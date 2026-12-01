@@ -47,8 +47,9 @@ public class UnicornEntity extends Horse {
                 level().addParticle(ParticleTypes.END_ROD, getRandomX(0.6), getY() + getBbHeight() + 0.1,
                         getRandomZ(0.6), 0, 0.02, 0);
             }
-        } else if (tickCount % 100 == 0 && getControllingPassenger() instanceof LivingEntity rider) {
-            rider.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, false, true), this);
+        } else if (tickCount % 100 == 0) {
+            LivingEntity rider = getControllingPassenger();
+            if (rider != null) rider.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, false, true), this);
         }
     }
 
